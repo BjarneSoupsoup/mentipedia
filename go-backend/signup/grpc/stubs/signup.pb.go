@@ -66,6 +66,58 @@ func (x *SingupEmailTokenString) GetToken() string {
 	return ""
 }
 
+type EmailRecipient struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	MentirologoName  string                 `protobuf:"bytes,1,opt,name=mentirologo_name,json=mentirologoName,proto3" json:"mentirologo_name,omitempty"`
+	MentirologoEmail string                 `protobuf:"bytes,2,opt,name=mentirologo_email,json=mentirologoEmail,proto3" json:"mentirologo_email,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *EmailRecipient) Reset() {
+	*x = EmailRecipient{}
+	mi := &file_signup_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmailRecipient) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmailRecipient) ProtoMessage() {}
+
+func (x *EmailRecipient) ProtoReflect() protoreflect.Message {
+	mi := &file_signup_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmailRecipient.ProtoReflect.Descriptor instead.
+func (*EmailRecipient) Descriptor() ([]byte, []int) {
+	return file_signup_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *EmailRecipient) GetMentirologoName() string {
+	if x != nil {
+		return x.MentirologoName
+	}
+	return ""
+}
+
+func (x *EmailRecipient) GetMentirologoEmail() string {
+	if x != nil {
+		return x.MentirologoEmail
+	}
+	return ""
+}
+
 type SignupEmailToken struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MentirologoId int64                  `protobuf:"varint,1,opt,name=mentirologo_id,json=mentirologoId,proto3" json:"mentirologo_id,omitempty"`
@@ -79,7 +131,7 @@ type SignupEmailToken struct {
 
 func (x *SignupEmailToken) Reset() {
 	*x = SignupEmailToken{}
-	mi := &file_signup_proto_msgTypes[1]
+	mi := &file_signup_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -91,7 +143,7 @@ func (x *SignupEmailToken) String() string {
 func (*SignupEmailToken) ProtoMessage() {}
 
 func (x *SignupEmailToken) ProtoReflect() protoreflect.Message {
-	mi := &file_signup_proto_msgTypes[1]
+	mi := &file_signup_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -104,7 +156,7 @@ func (x *SignupEmailToken) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignupEmailToken.ProtoReflect.Descriptor instead.
 func (*SignupEmailToken) Descriptor() ([]byte, []int) {
-	return file_signup_proto_rawDescGZIP(), []int{1}
+	return file_signup_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SignupEmailToken) GetMentirologoId() int64 {
@@ -143,7 +195,7 @@ type EmptyMsg struct {
 
 func (x *EmptyMsg) Reset() {
 	*x = EmptyMsg{}
-	mi := &file_signup_proto_msgTypes[2]
+	mi := &file_signup_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -155,7 +207,7 @@ func (x *EmptyMsg) String() string {
 func (*EmptyMsg) ProtoMessage() {}
 
 func (x *EmptyMsg) ProtoReflect() protoreflect.Message {
-	mi := &file_signup_proto_msgTypes[2]
+	mi := &file_signup_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -168,7 +220,7 @@ func (x *EmptyMsg) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmptyMsg.ProtoReflect.Descriptor instead.
 func (*EmptyMsg) Descriptor() ([]byte, []int) {
-	return file_signup_proto_rawDescGZIP(), []int{2}
+	return file_signup_proto_rawDescGZIP(), []int{3}
 }
 
 var File_signup_proto protoreflect.FileDescriptor
@@ -177,16 +229,20 @@ const file_signup_proto_rawDesc = "" +
 	"\n" +
 	"\fsignup.proto\x12\tscheduler\".\n" +
 	"\x16SingupEmailTokenString\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"\x8f\x01\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"h\n" +
+	"\x0eEmailRecipient\x12)\n" +
+	"\x10mentirologo_name\x18\x01 \x01(\tR\x0fmentirologoName\x12+\n" +
+	"\x11mentirologo_email\x18\x02 \x01(\tR\x10mentirologoEmail\"\x8f\x01\n" +
 	"\x10SignupEmailToken\x12%\n" +
 	"\x0ementirologo_id\x18\x01 \x01(\x03R\rmentirologoId\x12 \n" +
 	"\vmentirologo\x18\x02 \x01(\tR\vmentirologo\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x1c\n" +
 	"\ttimestamp\x18\x04 \x01(\x03R\ttimestamp\"\n" +
 	"\n" +
-	"\bEmptyMsg2b\n" +
-	"\rSignupService\x12Q\n" +
-	"\x0fDecodeAndVerify\x12!.scheduler.SingupEmailTokenString\x1a\x1b.scheduler.SignupEmailTokenB)Z'mentipedia/go-backend/signup/grpc/stubsb\x06proto3"
+	"\bEmptyMsg2\xaa\x01\n" +
+	"\rSignupService\x12A\n" +
+	"\x0fSendSignupEmail\x12\x19.scheduler.EmailRecipient\x1a\x13.scheduler.EmptyMsg\x12V\n" +
+	"\x14DecodeAndVerifyToken\x12!.scheduler.SingupEmailTokenString\x1a\x1b.scheduler.SignupEmailTokenB)Z'mentipedia/go-backend/signup/grpc/stubsb\x06proto3"
 
 var (
 	file_signup_proto_rawDescOnce sync.Once
@@ -200,17 +256,20 @@ func file_signup_proto_rawDescGZIP() []byte {
 	return file_signup_proto_rawDescData
 }
 
-var file_signup_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_signup_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_signup_proto_goTypes = []any{
 	(*SingupEmailTokenString)(nil), // 0: scheduler.SingupEmailTokenString
-	(*SignupEmailToken)(nil),       // 1: scheduler.SignupEmailToken
-	(*EmptyMsg)(nil),               // 2: scheduler.EmptyMsg
+	(*EmailRecipient)(nil),         // 1: scheduler.EmailRecipient
+	(*SignupEmailToken)(nil),       // 2: scheduler.SignupEmailToken
+	(*EmptyMsg)(nil),               // 3: scheduler.EmptyMsg
 }
 var file_signup_proto_depIdxs = []int32{
-	0, // 0: scheduler.SignupService.DecodeAndVerify:input_type -> scheduler.SingupEmailTokenString
-	1, // 1: scheduler.SignupService.DecodeAndVerify:output_type -> scheduler.SignupEmailToken
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	1, // 0: scheduler.SignupService.SendSignupEmail:input_type -> scheduler.EmailRecipient
+	0, // 1: scheduler.SignupService.DecodeAndVerifyToken:input_type -> scheduler.SingupEmailTokenString
+	3, // 2: scheduler.SignupService.SendSignupEmail:output_type -> scheduler.EmptyMsg
+	2, // 3: scheduler.SignupService.DecodeAndVerifyToken:output_type -> scheduler.SignupEmailToken
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -227,7 +286,7 @@ func file_signup_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_signup_proto_rawDesc), len(file_signup_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

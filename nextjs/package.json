@@ -5,11 +5,17 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
+    "generate": "./node_modules/.bin/grpc_tools_node_protoc --js_out=import_style=commonjs,binary:./src/lib/grpc --grpc_out=./src/lib/grpc/ --plugin=./node_modules/.bin/grpc_tools_node_protoc_plugin  -I ../common/interface/ signup.proto",
     "start": "next start",
     "lint": "next lint"
   },
   "dependencies": {
+    "@grpc/grpc-js": "^1.13.4",
+    "@grpc/grpc-js-xds": "^1.13.0",
+    "@grpc/proto-loader": "^0.7.15",
     "dateformat": "^5.0.3",
+    "google-protobuf": "^3.21.4",
+    "grpc-tools": "^1.13.0",
     "lodash": "^4.17.21",
     "memoize": "^10.1.0",
     "next": "15.3.4",
@@ -26,7 +32,7 @@
     "@tailwindcss/postcss": "^4",
     "@types/dateformat": "^5.0.3",
     "@types/lodash": "^4.17.18",
-    "@types/node": "^20",
+    "@types/node": "^24.0.3",
     "@types/pg": "^8.15.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",

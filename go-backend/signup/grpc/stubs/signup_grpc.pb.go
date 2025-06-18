@@ -19,17 +19,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SignupService_DecodeAndVerify_FullMethodName = "/scheduler.SignupService/DecodeAndVerify"
+	SignupService_SendSignupEmail_FullMethodName      = "/scheduler.SignupService/SendSignupEmail"
+	SignupService_DecodeAndVerifyToken_FullMethodName = "/scheduler.SignupService/DecodeAndVerifyToken"
 )
 
 // SignupServiceClient is the client API for SignupService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-//
-// This service will send an email at the specified time containing a secret signup link
 type SignupServiceClient interface {
-	// This process is async by definition, there's no confirmation for when the email is eventually sent (if it is ever sent).
-	DecodeAndVerify(ctx context.Context, in *SingupEmailTokenString, opts ...grpc.CallOption) (*SignupEmailToken, error)
+	SendSignupEmail(ctx context.Context, in *EmailRecipient, opts ...grpc.CallOption) (*EmptyMsg, error)
+	// May return several errors if verification or unmarshalling fail
+	DecodeAndVerifyToken(ctx context.Context, in *SingupEmailTokenString, opts ...grpc.CallOption) (*SignupEmailToken, error)
 }
 
 type signupServiceClient struct {
@@ -40,10 +40,20 @@ func NewSignupServiceClient(cc grpc.ClientConnInterface) SignupServiceClient {
 	return &signupServiceClient{cc}
 }
 
-func (c *signupServiceClient) DecodeAndVerify(ctx context.Context, in *SingupEmailTokenString, opts ...grpc.CallOption) (*SignupEmailToken, error) {
+func (c *signupServiceClient) SendSignupEmail(ctx context.Context, in *EmailRecipient, opts ...grpc.CallOption) (*EmptyMsg, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyMsg)
+	err := c.cc.Invoke(ctx, SignupService_SendSignupEmail_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *signupServiceClient) DecodeAndVerifyToken(ctx context.Context, in *SingupEmailTokenString, opts ...grpc.CallOption) (*SignupEmailToken, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SignupEmailToken)
-	err := c.cc.Invoke(ctx, SignupService_DecodeAndVerify_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, SignupService_DecodeAndVerifyToken_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -53,11 +63,10 @@ func (c *signupServiceClient) DecodeAndVerify(ctx context.Context, in *SingupEma
 // SignupServiceServer is the server API for SignupService service.
 // All implementations must embed UnimplementedSignupServiceServer
 // for forward compatibility.
-//
-// This service will send an email at the specified time containing a secret signup link
 type SignupServiceServer interface {
-	// This process is async by definition, there's no confirmation for when the email is eventually sent (if it is ever sent).
-	DecodeAndVerify(context.Context, *SingupEmailTokenString) (*SignupEmailToken, error)
+	SendSignupEmail(context.Context, *EmailRecipient) (*EmptyMsg, error)
+	// May return several errors if verification or unmarshalling fail
+	DecodeAndVerifyToken(context.Context, *SingupEmailTokenString) (*SignupEmailToken, error)
 	mustEmbedUnimplementedSignupServiceServer()
 }
 
@@ -68,8 +77,11 @@ type SignupServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedSignupServiceServer struct{}
 
-func (UnimplementedSignupServiceServer) DecodeAndVerify(context.Context, *SingupEmailTokenString) (*SignupEmailToken, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method DecodeAndVerify not implemented")
+func (UnimplementedSignupServiceServer) SendSignupEmail(context.Context, *EmailRecipient) (*EmptyMsg, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SendSignupEmail not implemented")
+}
+func (UnimplementedSignupServiceServer) DecodeAndVerifyToken(context.Context, *SingupEmailTokenString) (*SignupEmailToken, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DecodeAndVerifyToken not implemented")
 }
 func (UnimplementedSignupServiceServer) mustEmbedUnimplementedSignupServiceServer() {}
 func (UnimplementedSignupServiceServer) testEmbeddedByValue()                       {}
@@ -92,20 +104,38 @@ func RegisterSignupServiceServer(s grpc.ServiceRegistrar, srv SignupServiceServe
 	s.RegisterService(&SignupService_ServiceDesc, srv)
 }
 
-func _SignupService_DecodeAndVerify_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _SignupService_SendSignupEmail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EmailRecipient)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SignupServiceServer).SendSignupEmail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SignupService_SendSignupEmail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SignupServiceServer).SendSignupEmail(ctx, req.(*EmailRecipient))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SignupService_DecodeAndVerifyToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SingupEmailTokenString)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(SignupServiceServer).DecodeAndVerify(ctx, in)
+		return srv.(SignupServiceServer).DecodeAndVerifyToken(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: SignupService_DecodeAndVerify_FullMethodName,
+		FullMethod: SignupService_DecodeAndVerifyToken_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SignupServiceServer).DecodeAndVerify(ctx, req.(*SingupEmailTokenString))
+		return srv.(SignupServiceServer).DecodeAndVerifyToken(ctx, req.(*SingupEmailTokenString))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -118,8 +148,12 @@ var SignupService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*SignupServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "DecodeAndVerify",
-			Handler:    _SignupService_DecodeAndVerify_Handler,
+			MethodName: "SendSignupEmail",
+			Handler:    _SignupService_SendSignupEmail_Handler,
+		},
+		{
+			MethodName: "DecodeAndVerifyToken",
+			Handler:    _SignupService_DecodeAndVerifyToken_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

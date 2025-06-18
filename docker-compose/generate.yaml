@@ -8,4 +8,12 @@ services:
     volumes:
       - ../go-backend:/go-backend
       - ../common/interface:/common/interface
+  nextjs-generator:
+    user: ${UID}:${GID}
+    image: node:24.0.1-bookworm-slim
+    volumes:
+      - ../nextjs:/mentipedia
+      - ../common/interface:/common/interface
+    working_dir: /mentipedia
+    command: yarn generate
       
