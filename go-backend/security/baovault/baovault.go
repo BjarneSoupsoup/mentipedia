@@ -11,6 +11,7 @@ import (
 	"mentipedia/go-backend/security/baovault/engines/transit"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	vaultApi "github.com/hashicorp/vault/api"
@@ -172,6 +173,24 @@ func (vault BaoVault) WriteSecret(path secretPath, value any) (err error) {
 	return
 }
 
+func (vault BaoVault) mountSecretEngine(path string, mountpoint *vaultApi.MountInput) {
+	loggerContext := logger.WithField("path", path)
+	mounts, err := vault.client.Sys().ListMounts()
+	if err != nil {
+		logging.LogErrorAndGracefulShutdown(loggerContext, err, "Could not list available secret engines")
+	}
+	_, mountExists := mounts[path+"/"]
+	if mountExists {
+		loggerContext.Info("Mountpoint already existed. Won't insert again")
+		return
+	}
+
+	err = vault.client.Sys().Mount(path, mountpoint)
+	if err != nil {
+		logging.LogErrorAndGracefulShutdown(loggerContext, err, "Could not enable mountpoint")
+	}
+}
+
 func (newVault *BaoVault) initVault() {
 	var err error
 	// To be injected at CI time
@@ -189,20 +208,16 @@ func (newVault *BaoVault) initVault() {
 		logging.LogErrorAndGracefulShutdown(logger, err, "Could not enable approle auth method")
 	}
 
-	err = newVault.client.Sys().Mount("kv", &vaultApi.MountInput{Type: "kv", Options: map[string]string{"version": "1"}})
-	if err != nil {
-		logging.LogErrorAndGracefulShutdown(logger, err, "Could not enable key-value store")
-	}
-
+	newVault.mountSecretEngine("secret", &vaultApi.MountInput{Type: "kv", Options: map[string]string{"version": "1"}})
 	// Enables cryptography as a service, which comes in handy for encrypting and authenticating messages
-	err = newVault.client.Sys().Mount("transit", &vaultApi.MountInput{Type: "transit"})
-	if err != nil {
-		logging.LogErrorAndGracefulShutdown(logger, err, "Could not enable transit secret engine")
-	}
+	newVault.mountSecretEngine("transit", &vaultApi.MountInput{Type: "transit"})
 
 	// Make policies
 	// Read local config
 	policyData := readPolicyFiles()
+	// This is a no-op in production mode
+	appendAdditionalPolicies(policyData)
+
 	// Submit to vault instance
 	newVault.createPolicies(policyData)
 	// Make actual auth method for the server. The server cannot use the admin token because it's not refresheable and
@@ -211,22 +226,26 @@ func (newVault *BaoVault) initVault() {
 		// This auth endpoint will actually only be used once, for getting the first token. Further tokens will be re-fetched,
 		// because they are refresheable
 		"secret_id_num_uses": 1,
-		// Authentication is going to be right after this, so there's no point in extending it much
+		// Authentication is going to be right after this, so there's no point in extending it by much
 		"secret_id_ttl": "60",
-		"token_ttl":     "5m",
+		"token_ttl":     "10",
 		// After this, a manual redeployment would be necessary
 		"token_max_ttl":  "360d",
-		"token_policies": maps.Keys(policyData),
+		"token_policies": slices.Collect(maps.Keys(policyData)),
 	})
 	if err != nil {
 		logging.LogErrorAndGracefulShutdown(logger, err, "Could not create approle auth method")
 	}
+
+	// This line is effectively a no-op when go is built without the flag dev
+	newVault.seed()
 
 	// Now log in with this appRole
 
 	// We can now discard the high-privileged token and being using the downgraded one.
 	// This token will be refreshed automatically
 	firstTokenSecret := newVault.loginWithAppRole()
+	logger.Info("Logged in with approle (downgraded privileges)")
 	newVault.client.SetToken(firstTokenSecret.Auth.ClientToken)
 	go newVault.autoRefreshToken(firstTokenSecret)
 

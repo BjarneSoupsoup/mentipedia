@@ -431,10 +431,8 @@ proto.scheduler.SignupEmailToken.prototype.toObject = function(opt_includeInstan
  */
 proto.scheduler.SignupEmailToken.toObject = function(includeInstance, msg) {
   var f, obj = {
-    mentirologoId: jspb.Message.getFieldWithDefault(msg, 1, 0),
-    mentirologo: jspb.Message.getFieldWithDefault(msg, 2, ""),
-    email: jspb.Message.getFieldWithDefault(msg, 3, ""),
-    timestamp: jspb.Message.getFieldWithDefault(msg, 4, 0)
+    recipient: (f = msg.getRecipient()) && proto.scheduler.EmailRecipient.toObject(includeInstance, f),
+    timestamp: jspb.Message.getFieldWithDefault(msg, 2, 0)
   };
 
   if (includeInstance) {
@@ -472,18 +470,11 @@ proto.scheduler.SignupEmailToken.deserializeBinaryFromReader = function(msg, rea
     var field = reader.getFieldNumber();
     switch (field) {
     case 1:
-      var value = /** @type {number} */ (reader.readInt64());
-      msg.setMentirologoId(value);
+      var value = new proto.scheduler.EmailRecipient;
+      reader.readMessage(value,proto.scheduler.EmailRecipient.deserializeBinaryFromReader);
+      msg.setRecipient(value);
       break;
     case 2:
-      var value = /** @type {string} */ (reader.readString());
-      msg.setMentirologo(value);
-      break;
-    case 3:
-      var value = /** @type {string} */ (reader.readString());
-      msg.setEmail(value);
-      break;
-    case 4:
       var value = /** @type {number} */ (reader.readInt64());
       msg.setTimestamp(value);
       break;
@@ -516,31 +507,18 @@ proto.scheduler.SignupEmailToken.prototype.serializeBinary = function() {
  */
 proto.scheduler.SignupEmailToken.serializeBinaryToWriter = function(message, writer) {
   var f = undefined;
-  f = message.getMentirologoId();
-  if (f !== 0) {
-    writer.writeInt64(
+  f = message.getRecipient();
+  if (f != null) {
+    writer.writeMessage(
       1,
-      f
-    );
-  }
-  f = message.getMentirologo();
-  if (f.length > 0) {
-    writer.writeString(
-      2,
-      f
-    );
-  }
-  f = message.getEmail();
-  if (f.length > 0) {
-    writer.writeString(
-      3,
-      f
+      f,
+      proto.scheduler.EmailRecipient.serializeBinaryToWriter
     );
   }
   f = message.getTimestamp();
   if (f !== 0) {
     writer.writeInt64(
-      4,
+      2,
       f
     );
   }
@@ -548,65 +526,48 @@ proto.scheduler.SignupEmailToken.serializeBinaryToWriter = function(message, wri
 
 
 /**
- * optional int64 mentirologo_id = 1;
- * @return {number}
+ * optional EmailRecipient recipient = 1;
+ * @return {?proto.scheduler.EmailRecipient}
  */
-proto.scheduler.SignupEmailToken.prototype.getMentirologoId = function() {
-  return /** @type {number} */ (jspb.Message.getFieldWithDefault(this, 1, 0));
+proto.scheduler.SignupEmailToken.prototype.getRecipient = function() {
+  return /** @type{?proto.scheduler.EmailRecipient} */ (
+    jspb.Message.getWrapperField(this, proto.scheduler.EmailRecipient, 1));
 };
 
 
 /**
- * @param {number} value
+ * @param {?proto.scheduler.EmailRecipient|undefined} value
+ * @return {!proto.scheduler.SignupEmailToken} returns this
+*/
+proto.scheduler.SignupEmailToken.prototype.setRecipient = function(value) {
+  return jspb.Message.setWrapperField(this, 1, value);
+};
+
+
+/**
+ * Clears the message field making it undefined.
  * @return {!proto.scheduler.SignupEmailToken} returns this
  */
-proto.scheduler.SignupEmailToken.prototype.setMentirologoId = function(value) {
-  return jspb.Message.setProto3IntField(this, 1, value);
+proto.scheduler.SignupEmailToken.prototype.clearRecipient = function() {
+  return this.setRecipient(undefined);
 };
 
 
 /**
- * optional string mentirologo = 2;
- * @return {string}
+ * Returns whether this field is set.
+ * @return {boolean}
  */
-proto.scheduler.SignupEmailToken.prototype.getMentirologo = function() {
-  return /** @type {string} */ (jspb.Message.getFieldWithDefault(this, 2, ""));
+proto.scheduler.SignupEmailToken.prototype.hasRecipient = function() {
+  return jspb.Message.getField(this, 1) != null;
 };
 
 
 /**
- * @param {string} value
- * @return {!proto.scheduler.SignupEmailToken} returns this
- */
-proto.scheduler.SignupEmailToken.prototype.setMentirologo = function(value) {
-  return jspb.Message.setProto3StringField(this, 2, value);
-};
-
-
-/**
- * optional string email = 3;
- * @return {string}
- */
-proto.scheduler.SignupEmailToken.prototype.getEmail = function() {
-  return /** @type {string} */ (jspb.Message.getFieldWithDefault(this, 3, ""));
-};
-
-
-/**
- * @param {string} value
- * @return {!proto.scheduler.SignupEmailToken} returns this
- */
-proto.scheduler.SignupEmailToken.prototype.setEmail = function(value) {
-  return jspb.Message.setProto3StringField(this, 3, value);
-};
-
-
-/**
- * optional int64 timestamp = 4;
+ * optional int64 timestamp = 2;
  * @return {number}
  */
 proto.scheduler.SignupEmailToken.prototype.getTimestamp = function() {
-  return /** @type {number} */ (jspb.Message.getFieldWithDefault(this, 4, 0));
+  return /** @type {number} */ (jspb.Message.getFieldWithDefault(this, 2, 0));
 };
 
 
@@ -615,7 +576,7 @@ proto.scheduler.SignupEmailToken.prototype.getTimestamp = function() {
  * @return {!proto.scheduler.SignupEmailToken} returns this
  */
 proto.scheduler.SignupEmailToken.prototype.setTimestamp = function(value) {
-  return jspb.Message.setProto3IntField(this, 4, value);
+  return jspb.Message.setProto3IntField(this, 2, value);
 };
 
 

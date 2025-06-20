@@ -202,8 +202,12 @@ export async function webSearchMentira(mentiraQuery: string, minRank = 0): Promi
     }
 }
 
-export async function registerDelayedTask(endpoint: string, deadline: Date, registerTime: Date): Promise<number> {
-    return await submitQuery(`
-        INSERT INTO ScheduledTasks(enqueueTime, deadline, endpoint) VALUES($1, $2, $3) RETURNING id
-    `, [registerTime, deadline, endpoint])[0].id as number
+export async function insertMentirologo(examSubmissionTimestamp: Date, mentirologoName: string, email: string): Promise<null | number> {
+    const x = await submitQuery(`
+        INSERT INTO Mentirologos(email, mentirologo_name, exam_finish_date) VALUES ($1, $2, $3) RETURNING id
+    `, [email, mentirologoName, examSubmissionTimestamp])
+    if (!x || x.length != 1) {
+        return null
+    }
+    return x[0].id
 }

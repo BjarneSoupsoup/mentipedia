@@ -12,13 +12,13 @@ set -x GID (id -g)
 
 set -x COMPOSE_BAKE true
 set -x NEXTJS_COMMAND dev
-set -x USER_DB_PASSWORD_PEPPER mentipedia
 set -x GMAIL_SENDER_ADDRESS mentipedia.notify@gmail.com
 set -x GMAIL_SENDER_NAME Mentipedia
 # For redirects from email message to site
 set -x FORUM_DOMAIN_ORIGIN http://localhost:10001
-set -x PGSQL_CONNECTION_STRING postgresql://mentipedia_pgsql_test_dev:mentipedia@postgresdb/mentipedia?connect_timeout=60
+set -x PGSQL_CONNECTION_STRING postgresql://mentipedia_pgsql_test_dev:mentipedia@postgresdb/mentipedia?connect_timeout=60&sslmode=disable
 set -x BAO_ADDR http://0.0.0.0:8200
-
+set -x BAOVAULT_ORIGIN http://baovault:8200
+set -x ADMIN_VAULT_TOKEN mentipedia
 
 docker compose --file ./docker-compose/up.yaml up --build

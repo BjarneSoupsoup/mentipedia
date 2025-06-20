@@ -7,9 +7,14 @@ import (
 
 	"github.com/sirupsen/logrus"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
-const _GRPC_LISTEN_ADDRESS = "127.0.0.1:10000"
+const _GRPC_LISTEN_ADDRESS = "0.0.0.0:10000"
+
+// For the health-check
+const _GRPC_SERVICE_NAME = "go-backend"
 
 var grpcServerRegistrar = grpc.NewServer()
 var tcpSocket net.Listener
@@ -22,6 +27,12 @@ func GetGRPCServerRegistrar() *grpc.Server {
 func Serve() {
 	// This will wait for tasks which are currently running to finish
 	shutdown.RegisterShutdownCallback(func() { grpcServerRegistrar.GracefulStop() })
+
+	// set up health-check
+	healthCheckServer := health.NewServer()
+	healthCheckServer.SetServingStatus(_GRPC_SERVICE_NAME, healthpb.HealthCheckResponse_SERVING)
+	healthpb.RegisterHealthServer(grpcServerRegistrar, healthCheckServer)
+
 	err := grpcServerRegistrar.Serve(tcpSocket)
 	if err != nil {
 		logging.LogErrorAndGracefulShutdown(logrus.WithField("", ""), err, "GRPC server closed unexpectedly")

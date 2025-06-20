@@ -20,11 +20,38 @@ services:
       - PGDATABASE=mentipedia
       - S3_ORIGIN=http://localhost:10004
       - DEV_MODE=TRUE
+      - GO_BACKEND_ADDRESS=go-backend:10000
     working_dir: /mentipedia
     command: yarn next ${NEXTJS_COMMAND}
     ports:
       - "10001:3000"
-  
+
+  go-backend:
+    depends_on:
+      dbpopulator:
+        condition: service_completed_successfully
+    build:
+      dockerfile: ../go-backend/docker/build/Dockerfile
+      context: ../go-backend
+      target: backend-dev
+    networks:
+      - mentipedia_net
+      - vault_net
+    environment:
+      - GMAIL_SENDER_ADDRESS=${GMAIL_SENDER_ADDRESS}
+      - GMAIL_SENDER_NAME=${GMAIL_SENDER_NAME}
+      - FORUM_DOMAIN_ORIGIN=${FORUM_DOMAIN_ORIGIN}
+      - PGSQL_CONNECTION_STRING=${PGSQL_CONNECTION_STRING}
+      - BAOVAULT_ORIGIN=${BAOVAULT_ORIGIN}
+      - ADMIN_VAULT_TOKEN=${ADMIN_VAULT_TOKEN}
+      - GMAIL_API_PARENT_CONFIG=${GMAIL_API_PARENT_CONFIG}
+      - GMAIL_API_OAUTH_TOKEN=${GMAIL_API_OAUTH_TOKEN}
+    healthcheck:
+      test: ["CMD-SHELL", 'echo -e "GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" > /dev/tcp/127.0.0.1/10001 && cat < /dev/tcp/127.0.0.1/10001']
+      interval: 1s
+      timeout: 5s
+      retries: 5
+
   postgresdb:
     user: ${UID}:${GID}
     image: postgres:17.5-alpine3.20
@@ -61,7 +88,7 @@ services:
     networks:
       - vault_net
     entrypoint: ["/bin/bao"]
-    command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8200", "-dev-root-token-id=mentipedia"]
+    command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8200", "-dev-root-token-id=mentipedia", "-dev-kv-v1"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8200/v1/sys/health"]
       interval: 1s

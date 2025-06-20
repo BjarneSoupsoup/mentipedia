@@ -17,12 +17,10 @@ type signedMessage struct {
 	signature    string
 }
 
-func MakeSignedToken(vault baovault.BaoVault, mentirologoId int, mentirologoAddress string, mentirologoName string) (token string, err error) {
+func MakeSignedToken(vault baovault.BaoVault, recipient *stubs.EmailRecipient) (token string, err error) {
 	tokenPayload := &stubs.SignupEmailToken{
-		MentirologoId: int64(mentirologoId),
-		Mentirologo:   mentirologoName,
-		Email:         mentirologoAddress,
-		Timestamp:     time.Now().Unix(),
+		Recipient: recipient,
+		Timestamp: time.Now().Unix(),
 	}
 	payloadBytes, _ := proto.Marshal(tokenPayload)
 

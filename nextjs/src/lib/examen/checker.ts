@@ -1,8 +1,11 @@
 "use server"
 
+import { insertMentirologo } from "../db"
 import { log } from "../system"
 import { PREGUNTAS } from "./examen"
 import { RespuestaListaTextos, RespuestaNumerico, RespuestaT, RespuestaTexto } from "./types"
+import { SignupServiceClient } from "@/lib/grpc/stubs/signup_grpc_pb.js"
+var grpc = require('grpc');
 
 const MAX_ALLOWED_WRONG_ANSWERS = 1
 
@@ -91,6 +94,7 @@ export interface CheckExamResponseType {
 
 export async function checkExam(_, formData: FormData): Promise<CheckExamResponseType> {
     const formDataNonSensitive = formData.entries().filter((x => !new Set(["nombreMentirologo", "emailMentirologo"]).has(x[0]))).toArray()
+    const examSubmissionDateTimestamp = new Date()
 
     log({ level: "INFO", msg: { formData: formDataNonSensitive }, unit: "checkExamen"})
 
@@ -116,7 +120,13 @@ export async function checkExam(_, formData: FormData): Promise<CheckExamRespons
     }
 
     if (passedExam) {
-        log({ level: "INFO", msg: {"msg": "exam successfully passed all tests"}, unit: "checkExamen" })
+        log({ level: "INFO", msg: {"msg": "exam successfully passed all tests. Registering to DB."}, unit: "checkExamen" })
+        const newMentirologoId = insertMentirologo(examSubmissionDateTimestamp, formData.get("nombreMentirologo")?.toString()!, formData.get("emailMentirologo")?.toString()!)
+        if (!newMentirologoId) {
+            log({ level: "ERROR", msg: { errCode: "MENTIROLOGO_INSERT_ERR" }, unit: "checkExamen" })            
+        } else {
+            const client = new SignupServiceClient(process.env.GO_BACKEND_ADDRESS, grpc.credentials.createInsecure());
+        }
     }
 
     return { checkOk: passedExam, originalRequest: formData }

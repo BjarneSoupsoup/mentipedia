@@ -58,3 +58,7 @@ func (service grpcSignupService) DecodeAndVerify(ctx context.Context, req *stubs
 	res = &unmarshalledToken
 	return
 }
+
+func (service grpcSignupService) SendSignupEmail(ctx context.Context, req *stubs.EmailRecipient) (res *stubs.EmptyMsg, err error) {
+
+}

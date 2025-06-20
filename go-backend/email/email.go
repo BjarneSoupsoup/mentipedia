@@ -25,7 +25,6 @@ type EmailService struct {
 	gmailService  *gmail.Service
 	senderAddress string
 	senderName    string
-	properlyInit  bool
 }
 
 func fetchOauthConfig(vault *baovault.BaoVault) (config *oauth2.Config) {
@@ -102,7 +101,6 @@ func newGmailService(vault *baovault.BaoVault) (service *gmail.Service) {
 // It's important to note that the oauth token itself includes the refresh token. So there's no need to manually
 // refresh upon expiry.
 func MakeEmailService(vault *baovault.BaoVault) (service EmailService) {
-	service.properlyInit = false
 	service.senderAddress = os.Getenv(_GMAIL_SENDER_ADDRESS_ENV_NAME)
 	service.senderName = os.Getenv(_GMAIL_SENDER_NAME_ENV_NAME)
 
@@ -114,15 +112,13 @@ func MakeEmailService(vault *baovault.BaoVault) (service EmailService) {
 		return
 	}
 
-	gmailSrv := newGmailService(vault)
-	if gmailSrv == nil {
+	service.gmailService = newGmailService(vault)
+	if service.gmailService == nil {
 		logger.Warn("Could not finish Oauth flow to make gmail service.")
+		return
 	}
-	service.gmailService = gmailSrv
 
-	if !service.properlyInit {
-		logger.Warn("EmailService could not be properly configured. App will continue to work without gmail functionality")
-	}
+	logger.Info("Service healthy")
 
 	return
 }

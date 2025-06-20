@@ -1,4 +1,5 @@
 - Backend:
+    - add grpc healthcheck
     - Remove sqlite DB, unify with postgres.
     - signupEmail mentirologo should check that the user is not already registered
 - Create mentirologo feature:

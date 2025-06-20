@@ -119,12 +119,10 @@ func (x *EmailRecipient) GetMentirologoEmail() string {
 }
 
 type SignupEmailToken struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MentirologoId int64                  `protobuf:"varint,1,opt,name=mentirologo_id,json=mentirologoId,proto3" json:"mentirologo_id,omitempty"`
-	Mentirologo   string                 `protobuf:"bytes,2,opt,name=mentirologo,proto3" json:"mentirologo,omitempty"`
-	Email         string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	// In seconds since Unix epoch
-	Timestamp     int64 `protobuf:"varint,4,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Recipient *EmailRecipient        `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
+	// Token creation time. In seconds since Unix epoch
+	Timestamp     int64 `protobuf:"varint,2,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -159,25 +157,11 @@ func (*SignupEmailToken) Descriptor() ([]byte, []int) {
 	return file_signup_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *SignupEmailToken) GetMentirologoId() int64 {
+func (x *SignupEmailToken) GetRecipient() *EmailRecipient {
 	if x != nil {
-		return x.MentirologoId
+		return x.Recipient
 	}
-	return 0
-}
-
-func (x *SignupEmailToken) GetMentirologo() string {
-	if x != nil {
-		return x.Mentirologo
-	}
-	return ""
-}
-
-func (x *SignupEmailToken) GetEmail() string {
-	if x != nil {
-		return x.Email
-	}
-	return ""
+	return nil
 }
 
 func (x *SignupEmailToken) GetTimestamp() int64 {
@@ -232,12 +216,10 @@ const file_signup_proto_rawDesc = "" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"h\n" +
 	"\x0eEmailRecipient\x12)\n" +
 	"\x10mentirologo_name\x18\x01 \x01(\tR\x0fmentirologoName\x12+\n" +
-	"\x11mentirologo_email\x18\x02 \x01(\tR\x10mentirologoEmail\"\x8f\x01\n" +
-	"\x10SignupEmailToken\x12%\n" +
-	"\x0ementirologo_id\x18\x01 \x01(\x03R\rmentirologoId\x12 \n" +
-	"\vmentirologo\x18\x02 \x01(\tR\vmentirologo\x12\x14\n" +
-	"\x05email\x18\x03 \x01(\tR\x05email\x12\x1c\n" +
-	"\ttimestamp\x18\x04 \x01(\x03R\ttimestamp\"\n" +
+	"\x11mentirologo_email\x18\x02 \x01(\tR\x10mentirologoEmail\"i\n" +
+	"\x10SignupEmailToken\x127\n" +
+	"\trecipient\x18\x01 \x01(\v2\x19.scheduler.EmailRecipientR\trecipient\x12\x1c\n" +
+	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\"\n" +
 	"\n" +
 	"\bEmptyMsg2\xaa\x01\n" +
 	"\rSignupService\x12A\n" +
@@ -264,15 +246,16 @@ var file_signup_proto_goTypes = []any{
 	(*EmptyMsg)(nil),               // 3: scheduler.EmptyMsg
 }
 var file_signup_proto_depIdxs = []int32{
-	1, // 0: scheduler.SignupService.SendSignupEmail:input_type -> scheduler.EmailRecipient
-	0, // 1: scheduler.SignupService.DecodeAndVerifyToken:input_type -> scheduler.SingupEmailTokenString
-	3, // 2: scheduler.SignupService.SendSignupEmail:output_type -> scheduler.EmptyMsg
-	2, // 3: scheduler.SignupService.DecodeAndVerifyToken:output_type -> scheduler.SignupEmailToken
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: scheduler.SignupEmailToken.recipient:type_name -> scheduler.EmailRecipient
+	1, // 1: scheduler.SignupService.SendSignupEmail:input_type -> scheduler.EmailRecipient
+	0, // 2: scheduler.SignupService.DecodeAndVerifyToken:input_type -> scheduler.SingupEmailTokenString
+	3, // 3: scheduler.SignupService.SendSignupEmail:output_type -> scheduler.EmptyMsg
+	2, // 4: scheduler.SignupService.DecodeAndVerifyToken:output_type -> scheduler.SignupEmailToken
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_signup_proto_init() }

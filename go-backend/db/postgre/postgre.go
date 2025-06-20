@@ -24,11 +24,11 @@ func MakePostgreConnection() (dbCon *sql.DB) {
 		shutdown.GracefulShutdownStop(1)
 	}
 
-	dbCon, err = sql.Open("pq", _PGSQL_CONNECTION_STRING)
-	dbCon.SetMaxIdleConns(2)
+	dbCon, err = sql.Open("postgres", _PGSQL_CONNECTION_STRING)
 	if err != nil {
 		logging.LogErrorAndGracefulShutdown(logContext, err, "Could not open pgsql connection")
 	}
+	dbCon.SetMaxIdleConns(2)
 	// Opt in to gracefulShutdown
 	shutdown.RegisterShutdownCallback(func() { dbCon.Close() })
 

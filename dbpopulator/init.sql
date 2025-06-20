@@ -148,8 +148,10 @@ CREATE TABLE IF NOT EXISTS FuentesMentira (
 CREATE INDEX IF NOT EXISTS fuente_mentira_mentira_id_idx ON FuentesMentira USING HASH(mentira_id);
 
 CREATE TABLE IF NOT EXISTS Mentirologos (
-    id                      SERIAL          PRIMARY KEY,
-    email                   VARCHAR(1024)   NOT NULL,
-    mentirologo_name        VARCHAR(1024)   NOT NULL,
-    exam_finish_date        TIMESTAMPTZ     NOT NULL
+    id                          SERIAL          PRIMARY KEY,
+    email                       VARCHAR(1024)   NOT NULL,
+    mentirologo_name            VARCHAR(1024)   NOT NULL,
+    exam_finish_date            TIMESTAMPTZ     NOT NULL,
+    -- If this field is null, then the user has not yet gone through the password creation process
+    last_time_password_updated  TIMESTAMPTZ
 );

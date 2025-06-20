@@ -3,6 +3,8 @@ package main
 import (
 	"mentipedia/go-backend/db/postgre"
 	"mentipedia/go-backend/email"
+	"mentipedia/go-backend/process/health"
+	"mentipedia/go-backend/rest"
 	"mentipedia/go-backend/signup"
 
 	"mentipedia/go-backend/grpc"
@@ -19,8 +21,6 @@ func main() {
 	postgreCon := postgre.MakePostgreConnection()
 
 	baovault := baovault.MakeVault()
-	// This line is effectively a no-op when go is built with the flag dev
-	baovault.Seed()
 	emailService := email.MakeEmailService(&baovault)
 
 	signupEmailService := signup.MakeSignupEmailService(postgreCon, &emailService, &baovault)
@@ -29,6 +29,9 @@ func main() {
 		go signupEmailService.LoopSendEmailsToMaturedDeadlines()
 	}
 
+	health.RegisterHealthService()
+
 	go grpc.Serve()
+	go rest.Serve()
 	select {}
 }

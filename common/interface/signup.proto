@@ -15,11 +15,9 @@ message EmailRecipient {
 }
 
 message SignupEmailToken {
-    int64  mentirologo_id = 1;
-    string mentirologo = 2;
-    string email = 3;
-    // In seconds since Unix epoch
-    int64 timestamp = 4;
+    EmailRecipient recipient = 1;
+    // Token creation time. In seconds since Unix epoch
+    int64 timestamp = 2;
 }
 
 message EmptyMsg { }
