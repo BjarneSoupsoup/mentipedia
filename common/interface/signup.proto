@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package scheduler;
+package signup;
 
 option go_package = "mentipedia/go-backend/signup/grpc/stubs"; 
 

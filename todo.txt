@@ -15,3 +15,4 @@
 - Add nose position to portraits
 - Add proper styling for desktop viewport
 - Check license is embedded in all html and js chunks
+- Add data analytics stack (promtail + loki + grafana)

@@ -12,21 +12,23 @@ COPY ../ ./
 RUN go build -ldflags='-s -w -extldflags "-static"' -o go-backend-dev -tags dev
 RUN go build -ldflags='-s -w -extldflags "-static"' -o go-backend
 
-FROM debian:bullseye-slim AS backend
+FROM debian:bullseye-slim AS backend-base
 
+RUN apt update -y && apt install curl -y && apt-get clean
 WORKDIR /go-backend
-
 COPY --from=builder /build/assets ./assets
+COPY --from=builder /build/healthcheck.sh .
+RUN chmod +x healthcheck.sh
+
+FROM backend-base AS backend
+
 COPY --from=builder /build/go-backend .
 
 ENTRYPOINT [ "./go-backend" ]
 
 
-FROM debian:bullseye-slim AS backend-dev
+FROM backend-base AS backend-dev
 
-WORKDIR /go-backend
-
-COPY --from=builder /build/assets ./assets
 COPY --from=builder /build/go-backend-dev .
 
 ENTRYPOINT [ "./go-backend-dev" ]

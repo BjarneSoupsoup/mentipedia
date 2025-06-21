@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
-    "generate": "./node_modules/.bin/grpc_tools_node_protoc --js_out=import_style=commonjs,binary:./src/lib/grpc/stubs --grpc_out=./src/lib/grpc/stubs --plugin=./node_modules/.bin/grpc_tools_node_protoc_plugin  -I ../common/interface/ signup.proto",
+    "generate": "./generate.sh",
     "start": "next start",
     "lint": "next lint"
   },
@@ -17,6 +17,7 @@
     "dateformat": "^5.0.3",
     "google-protobuf": "^3.21.4",
     "grpc-tools": "^1.13.0",
+    "grpc_tools_node_protoc_ts": "^5.3.3",
     "lodash": "^4.17.21",
     "memoize": "^10.1.0",
     "next": "15.3.4",

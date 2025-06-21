@@ -7,7 +7,8 @@ services:
     depends_on:
       dbpopulator:
         condition: service_completed_successfully
-
+      go-backend:
+        condition: service_healthy
     networks:
       - mentipedia_net
     volumes:
@@ -20,7 +21,7 @@ services:
       - PGDATABASE=mentipedia
       - S3_ORIGIN=http://localhost:10004
       - DEV_MODE=TRUE
-      - GO_BACKEND_ADDRESS=go-backend:10000
+      - GO_BACKEND_GRPC_ADDRESS=go-backend:10000
     working_dir: /mentipedia
     command: yarn next ${NEXTJS_COMMAND}
     ports:
@@ -30,6 +31,13 @@ services:
     depends_on:
       dbpopulator:
         condition: service_completed_successfully
+      baovault:
+        condition: service_healthy
+      # Ideally, this should depend on the vault service itself. However, auditing may not be enabled on startup. The backend will make sure
+      # to initialize it. This way, we loose auditing on the admin tasks performed by the backend, but those should be logged by the backend itself.
+      baovault-logger:
+        condition: service_healthy
+
     build:
       dockerfile: ../go-backend/docker/build/Dockerfile
       context: ../go-backend
@@ -46,8 +54,9 @@ services:
       - ADMIN_VAULT_TOKEN=${ADMIN_VAULT_TOKEN}
       - GMAIL_API_PARENT_CONFIG=${GMAIL_API_PARENT_CONFIG}
       - GMAIL_API_OAUTH_TOKEN=${GMAIL_API_OAUTH_TOKEN}
+      - BAOVAULT_LOGGER_ADDRESS=${BAOVAULT_LOGGER_ADDRESS}
     healthcheck:
-      test: ["CMD-SHELL", 'echo -e "GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" > /dev/tcp/127.0.0.1/10001 && cat < /dev/tcp/127.0.0.1/10001']
+      test: ["CMD-SHELL", "./healthcheck.sh"]
       interval: 1s
       timeout: 5s
       retries: 5
@@ -90,10 +99,23 @@ services:
     entrypoint: ["/bin/bao"]
     command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8200", "-dev-root-token-id=mentipedia", "-dev-kv-v1"]
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8200/v1/sys/health"]
+      test: ["CMD", "bao", "status"]
       interval: 1s
       timeout: 5s
       retries: 5
+
+  baovault-logger:
+    image: alpine/socat
+    networks:
+      - vault_net
+    # ignore stderr, as it's mostly harmelss warnings
+    entrypoint: ["sh", "-c", "socat TCP-LISTEN:10000,fork STDOUT 2>/dev/null"]
+    healthcheck:
+      test: ["CMD-SHELL", "socat -T1 - tcp:localhost:10000 < /dev/null || exit 1"]
+      interval: 1s
+      timeout: 5s
+      retries: 5
+    attach: ${BAOVAULT_LOGGER_ENABLED}
 
   dbpopulator:
     user: ${UID}:${GID}    

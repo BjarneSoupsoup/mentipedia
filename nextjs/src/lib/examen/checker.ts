@@ -4,8 +4,10 @@ import { insertMentirologo } from "../db"
 import { log } from "../system"
 import { PREGUNTAS } from "./examen"
 import { RespuestaListaTextos, RespuestaNumerico, RespuestaT, RespuestaTexto } from "./types"
-import { SignupServiceClient } from "@/lib/grpc/stubs/signup_grpc_pb.js"
-var grpc = require('grpc');
+import { SignupServiceClient } from "@/lib/grpc/stubs/signup_grpc_pb"
+import { EmailRecipient } from "@/lib/grpc/stubs/signup_pb"
+import { credentials as grpcCredentials } from "@grpc/grpc-js"
+
 
 const MAX_ALLOWED_WRONG_ANSWERS = 1
 
@@ -13,6 +15,16 @@ interface checkResponseType {
     isOk: boolean,
     failureReason ?: string
 }
+
+var backendSignupServiceGrpcClient: SignupServiceClient | undefined = undefined
+
+function getSignupServiceClient() {
+    if (backendSignupServiceGrpcClient === undefined) {
+        backendSignupServiceGrpcClient = new SignupServiceClient(process.env.GO_BACKEND_GRPC_ADDRESS!, grpcCredentials.createInsecure());
+    }
+    return backendSignupServiceGrpcClient
+}
+
 
 function compareStringToList(userInput: string, possibleExpectedValues: string[]): boolean {
     for (let i = 0; i < possibleExpectedValues.length; ++i) {
@@ -120,13 +132,25 @@ export async function checkExam(_, formData: FormData): Promise<CheckExamRespons
     }
 
     if (passedExam) {
-        log({ level: "INFO", msg: {"msg": "exam successfully passed all tests. Registering to DB."}, unit: "checkExamen" })
-        const newMentirologoId = insertMentirologo(examSubmissionDateTimestamp, formData.get("nombreMentirologo")?.toString()!, formData.get("emailMentirologo")?.toString()!)
-        if (!newMentirologoId) {
-            log({ level: "ERROR", msg: { errCode: "MENTIROLOGO_INSERT_ERR" }, unit: "checkExamen" })            
-        } else {
-            const client = new SignupServiceClient(process.env.GO_BACKEND_ADDRESS, grpc.credentials.createInsecure());
-        }
+        log({ level: "INFO", msg: {"msg": "exam successfully passed all tests. Sending email."}, unit: "checkExamen" })
+        const emailRecipient = new EmailRecipient()
+        emailRecipient.setMentirologoEmail(formData.get("emailMentirologo")?.toString()!)
+        emailRecipient.setMentirologoName(formData.get("nombreMentirologo")?.toString()!)
+
+        getSignupServiceClient().sendSignupEmail(emailRecipient, function (err, _) {
+            if (err !== null) {
+                log({ level: "ERROR", msg: { errCode: "MENTIROLOGO_SIGNUP_EMAIL_ERROR", error: err }, unit: "checkExamen" })
+            } else {
+                log({ level: "INFO", msg: { "msg": "email sent successfully. Registering to DB.. " }, unit: "checkExamen" })
+                const newMentirologoId = insertMentirologo(examSubmissionDateTimestamp, emailRecipient.getMentirologoName(), emailRecipient.getMentirologoEmail())
+                if (!newMentirologoId) {
+                    log({ level: "ERROR", msg: { errCode: "MENTIROLOGO_REGISTER_DB_ERROR", error: err }, unit: "checkExamen" })
+                } else {
+                    log({ level: "INFO", msg: { msg: "successfully added mentirologo to DB", mentirologoName: emailRecipient.getMentirologoName() }, unit: "checkExamen" })            
+                }
+            }
+        })
+
     }
 
     return { checkOk: passedExam, originalRequest: formData }

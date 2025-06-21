@@ -21,6 +21,8 @@ import (
 const _POLICIES_DIR = "./assets/baovault"
 const _APP_ROLE_AUTH_NAME = "go-backend"
 
+var _BAOVAULT_LOGGER_ADDRESS = os.Getenv("BAOVAULT_LOGGER_ADDRESS")
+
 var logger = logrus.WithField("unit", "baovault")
 
 type BaoVault struct {
@@ -199,6 +201,11 @@ func (newVault *BaoVault) initVault() {
 		logger.Error("ADMIN_VAULT_TOKEN was not set")
 		shutdown.GracefulShutdownStop(1)
 	}
+	if _BAOVAULT_LOGGER_ADDRESS == "" {
+		logger.Error("BAOVAULT_LOGGER_ADDRESS was not set")
+		shutdown.GracefulShutdownStop(1)
+	}
+
 	newVault.client.SetToken(adminVaultToken)
 	logger.Info("Starting baovault setup ...")
 
@@ -211,6 +218,20 @@ func (newVault *BaoVault) initVault() {
 	newVault.mountSecretEngine("secret", &vaultApi.MountInput{Type: "kv", Options: map[string]string{"version": "1"}})
 	// Enables cryptography as a service, which comes in handy for encrypting and authenticating messages
 	newVault.mountSecretEngine("transit", &vaultApi.MountInput{Type: "transit"})
+
+	// Audit logs will be exposed via TCP and will be redirected to stdout on another container. Promtail can later ingest the stdout.
+	err = newVault.client.Sys().EnableAuditWithOptions("socket", &vaultApi.EnableAuditOptions{
+		Type:        "socket",
+		Description: "",
+		Options: map[string]string{
+			"address":       _BAOVAULT_LOGGER_ADDRESS,
+			"socket_type":   "tcp",
+			"write_timeout": "5s",
+		},
+	})
+	if err != nil {
+		logging.LogErrorAndGracefulShutdown(logger, err, "could not enable auditing")
+	}
 
 	// Make policies
 	// Read local config
@@ -228,7 +249,7 @@ func (newVault *BaoVault) initVault() {
 		"secret_id_num_uses": 1,
 		// Authentication is going to be right after this, so there's no point in extending it by much
 		"secret_id_ttl": "60",
-		"token_ttl":     "10",
+		"token_ttl":     "300",
 		// After this, a manual redeployment would be necessary
 		"token_max_ttl":  "360d",
 		"token_policies": slices.Collect(maps.Keys(policyData)),

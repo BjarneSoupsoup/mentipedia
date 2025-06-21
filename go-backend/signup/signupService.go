@@ -1,6 +1,7 @@
 package signup
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -8,48 +9,39 @@ import (
 	"mentipedia/go-backend/grpc"
 	"mentipedia/go-backend/security/baovault"
 	"mentipedia/go-backend/security/baovault/engines/transit"
-	"mentipedia/go-backend/signup/grpc/impl"
 	"mentipedia/go-backend/signup/grpc/stubs"
 	"mentipedia/go-backend/signup/token"
 	"os"
 	"time"
 
 	"github.com/sirupsen/logrus"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
-
-// Make them wait!  •`_´•
-const _SIGNUP_EMAIL_WAITING_TIME = 7 * 24 * time.Hour
-const _POLL_TIME_MINUTES = 5
 
 var _FORUM_DOMAIN_ORIGIN = os.Getenv("FORUM_DOMAIN_ORIGIN")
 
+const _TOKEN_EXPIRY_DURATION_SECONDS = 72 * 60 * 60
+
 var logger = logrus.WithField("unit", "signupEmailService")
 
-type signupEmailService struct {
-	pgsqlCon     *sql.DB
+type signupService struct {
+	stubs.UnimplementedSignupServiceServer
 	emailService *email.EmailService
 	baovault     *baovault.BaoVault
 }
 
-func (service signupEmailService) createSignupUrlTokenKey() {
+func (service signupService) createSignupUrlTokenKey() {
 	service.baovault.TransitEngine.CreateKey(transit.SIGNUP_EMAIL_URL_TOKEN)
 }
 
-func (service signupEmailService) signupUrlTokenKeyExists() bool {
+func (service signupService) signupUrlTokenKeyExists() bool {
 	_, err := service.baovault.TransitEngine.ReadKey(transit.SIGNUP_EMAIL_URL_TOKEN)
-	if err != nil {
-		return false
-	}
-	return true
+	return err == nil
 }
 
-func MakeSignupEmailService(dbCon *sql.DB, emailService *email.EmailService, baovault *baovault.BaoVault) (service *signupEmailService) {
-	if _FORUM_DOMAIN_ORIGIN == "" {
-		logger.Warn("undefined FORUM_DOMAIN_ORIGIN. Wouldn't be able to construct signup emails, as url origin would be missing.")
-		return nil
-	}
-	service = &signupEmailService{}
-	service.pgsqlCon = dbCon
+func MakeSignupEmailService(dbCon *sql.DB, emailService *email.EmailService, baovault *baovault.BaoVault) (service *signupService) {
+	service = &signupService{}
 	service.emailService = emailService
 	service.baovault = baovault
 
@@ -61,44 +53,19 @@ func MakeSignupEmailService(dbCon *sql.DB, emailService *email.EmailService, bao
 	return
 }
 
-func (service signupEmailService) RegisterGRPCService() {
-	grpcIml := impl.MakeGrpcSignupService(*service.baovault)
-	stubs.RegisterSignupServiceServer(grpc.GetGRPCServerRegistrar(), grpcIml)
-}
-
-// This function is blocking
-func (service signupEmailService) LoopSendEmailsToMaturedDeadlines() {
-	ticker := time.NewTicker(_POLL_TIME_MINUTES * time.Minute)
-	for range ticker.C {
-		for _, maturedMentirologo := range service.checkEmailsWithMaturedDeadline() {
-			loggerContext := logger.WithField("mentirologoId", maturedMentirologo.id)
-			loggerContext.Info("Enough time elapsed since mentirlogo finished exam. Sending email ...")
-			emailBody, err := service.makeSignupMailEmailBody(maturedMentirologo)
-			if err != nil {
-				loggerContext.WithField("error", err).Error("Could not make email body")
-				continue
-			}
-			err = service.emailService.SendEmail(maturedMentirologo.emailAddres, maturedMentirologo.mentirologoName, emailBody)
-			if err != nil {
-				loggerContext.WithField("error", err).Error("Could not send email")
-				continue
-			}
-
-			_, err = service.pgsqlCon.Exec(
-				"UPDATE Mentirologos SET signup_email_was_sent = TRUE WHERE id = $1", maturedMentirologo.id,
-			)
-			if err != nil {
-				loggerContext.WithField("error", err).Error("CRITICAL: Couldn't flag email as sent")
-			}
-
-		}
-	}
+func (service signupService) RegisterGRPCService() {
+	stubs.RegisterSignupServiceServer(grpc.GetGRPCServerRegistrar(), service)
 }
 
 // For now, there's no need for anything fancy. No templating engine, a simple string sub will suffice
-func (service signupEmailService) makeSignupMailEmailBody(mentirologo maturedMentirologo) (body string, err error) {
+func (service signupService) makeSignupMailEmailBody(mentirologo *stubs.EmailRecipient) (body string, err error) {
+	if _FORUM_DOMAIN_ORIGIN == "" {
+		err = errors.New("undefined FORUM_DOMAIN_ORIGIN. Wouldn't be able to construct signup emails, as url origin would be missing")
+		return
+	}
+
 	var signedTokenString string
-	signedTokenString, err = token.MakeSignedToken(*service.baovault, mentirologo.id, mentirologo.emailAddres, mentirologo.mentirologoName)
+	signedTokenString, err = token.MakeSignedToken(*service.baovault, mentirologo)
 	if err != nil {
 		return signedTokenString, errors.Join(err, errors.New("could not make signup URL for email"))
 	}
@@ -126,43 +93,51 @@ func (service signupEmailService) makeSignupMailEmailBody(mentirologo maturedMen
 </body>
 
 </html>
-`, mentirologo.mentirologoName, signupLink, signupLink)
+`, mentirologo.MentirologoName, signupLink, signupLink)
 	return
 }
 
-type maturedMentirologo struct {
-	id              int
-	emailAddres     string
-	mentirologoName string
-}
-
-func (service signupEmailService) checkEmailsWithMaturedDeadline() (maturedEmails []maturedMentirologo) {
-	maturedEmails = make([]maturedMentirologo, 0)
-	var (
-		returnedRows *sql.Rows
-		err          error
-	)
-	returnedRows, err = service.pgsqlCon.Query(
-		"SELECT id, email, mentirologo_name FROM Mentirologos WHERE ($1 - exam_finish_date) > $2 AND signup_email_was_sent = FALSE",
-		time.Now(), _SIGNUP_EMAIL_WAITING_TIME,
-	)
+func (service signupService) DecodeAndVerify(ctx context.Context, req *stubs.SingupEmailTokenString) (res *stubs.SignupEmailToken, err error) {
+	var unmarshalledToken stubs.SignupEmailToken
+	var verificationOK bool
+	unmarshalledToken, verificationOK, err = token.UnmarshallSignedToken(*service.baovault, req.Token)
 	if err != nil {
-		logger.WithField("error", err).Error("Error while fetching matured deadlines")
+		logger.WithError(err).Error("Error unmarshalling and verifying signup email token")
+		err = status.Errorf(codes.Internal, "internal error while unmarshalling token: %+v", err)
 		return
 	}
-	defer returnedRows.Close()
-	for returnedRows.Next() {
-		var (
-			id              int
-			email           string
-			mentirologoName string
-		)
-		err = returnedRows.Scan(&email, &mentirologoName)
-		if err != nil {
-			logger.WithField("error", err).Error("Error while parsing columns from matured deadlines")
-			continue
-		}
-		maturedEmails = append(maturedEmails, maturedMentirologo{id, email, mentirologoName})
+	loggerContext := logger.WithFields(logrus.Fields{
+		"tokenStr":       req.GetToken(),
+		"mentirologName": unmarshalledToken.GetRecipient().MentirologoName,
+		"timestamp":      unmarshalledToken.GetTimestamp(),
+	})
+	if !verificationOK {
+		loggerContext.Warn("Signup email token verification failed")
+		err = status.Error(codes.PermissionDenied, "signature verification failed")
+		return
+	}
+	secondsSinceTokenCreation := time.Now().Unix() - unmarshalledToken.GetTimestamp()
+	if secondsSinceTokenCreation > _TOKEN_EXPIRY_DURATION_SECONDS {
+		loggerContext.WithField("secondsSinceTokenCreation", secondsSinceTokenCreation).Warn("Got expired signup token")
+		err = status.Errorf(codes.PermissionDenied, "token has expired. Duration: %v. Max duration: %v", secondsSinceTokenCreation, _TOKEN_EXPIRY_DURATION_SECONDS)
+		return
+	}
+	res = &unmarshalledToken
+	return
+}
+
+func (service signupService) SendSignupEmail(ctx context.Context, req *stubs.EmailRecipient) (res *stubs.EmptyMsg, err error) {
+	loggerContext := logger.WithField("mentirologo", req.GetMentirologoName())
+	var emailBody string
+	emailBody, err = service.makeSignupMailEmailBody(req)
+	if err != nil {
+		loggerContext.WithField("error", err).Error("Could not make email body")
+		return
+	}
+	err = service.emailService.SendEmail(req.GetMentirologoEmail(), req.GetMentirologoName(), emailBody)
+	if err != nil {
+		loggerContext.WithField("error", err).Error("Could not send email")
+		return
 	}
 	return
 }

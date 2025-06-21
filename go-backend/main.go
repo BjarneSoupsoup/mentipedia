@@ -24,10 +24,7 @@ func main() {
 	emailService := email.MakeEmailService(&baovault)
 
 	signupEmailService := signup.MakeSignupEmailService(postgreCon, &emailService, &baovault)
-	if signupEmailService != nil {
-		signupEmailService.RegisterGRPCService()
-		go signupEmailService.LoopSendEmailsToMaturedDeadlines()
-	}
+	signupEmailService.RegisterGRPCService()
 
 	health.RegisterHealthService()
 
