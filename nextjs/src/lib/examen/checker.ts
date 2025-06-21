@@ -132,7 +132,7 @@ export async function checkExam(_, formData: FormData): Promise<CheckExamRespons
     }
 
     if (passedExam) {
-        log({ level: "INFO", msg: {"msg": "exam successfully passed all tests. Sending email."}, unit: "checkExamen" })
+        log({ level: "INFO", msg: {"msg": "mentirologo successfully passed the test. Sending email."}, unit: "checkExamen" })
         const emailRecipient = new EmailRecipient()
         emailRecipient.setMentirologoEmail(formData.get("emailMentirologo")?.toString()!)
         emailRecipient.setMentirologoName(formData.get("nombreMentirologo")?.toString()!)

@@ -60,6 +60,8 @@ services:
       interval: 1s
       timeout: 5s
       retries: 5
+    ports:
+      - "10006:10000"
 
   postgresdb:
     user: ${UID}:${GID}
