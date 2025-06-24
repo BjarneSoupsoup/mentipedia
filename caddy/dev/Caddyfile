@@ -1,0 +1,6 @@
+localhost:8443 {
+	tls internal
+	handle /* {
+		reverse_proxy http://nextjs:3000
+	}
+}

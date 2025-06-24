@@ -22,6 +22,7 @@ const _POLICIES_DIR = "./assets/baovault"
 const _APP_ROLE_AUTH_NAME = "go-backend"
 
 var _BAOVAULT_LOGGER_ADDRESS = os.Getenv("BAOVAULT_LOGGER_ADDRESS")
+var _BAOVAULT_ORIGIN = os.Getenv("BAOVAULT_ORIGIN")
 
 var logger = logrus.WithField("unit", "baovault")
 
@@ -86,7 +87,7 @@ func (vault BaoVault) autoRefreshToken(tokenSecret *vaultApi.Secret) {
 
 func makeVaultClient() *vaultApi.Client {
 	config := vaultApi.DefaultConfig()
-	config.Address = os.Getenv("BAOVAULT_ORIGIN")
+	config.Address = _BAOVAULT_ORIGIN
 	if config.Address == "" {
 		logger.Error("BAOVAULT_ORIGIN was missing")
 		shutdown.GracefulShutdownStop(1)
@@ -210,9 +211,13 @@ func (newVault *BaoVault) initVault() {
 	logger.Info("Starting baovault setup ...")
 
 	// Enable features
-	err = newVault.client.Sys().EnableAuthWithOptions("approle", &vaultApi.EnableAuthOptions{Type: "approle"})
-	if err != nil {
-		logging.LogErrorAndGracefulShutdown(logger, err, "Could not enable approle auth method")
+	approleAuth, _ := newVault.client.Sys().GetAuth("approle")
+	if approleAuth == nil {
+		logger.Info("approle has never been defined. creating ...")
+		err = newVault.client.Sys().EnableAuthWithOptions("approle", &vaultApi.EnableAuthOptions{Type: "approle"})
+		if err != nil {
+			logging.LogErrorAndGracefulShutdown(logger, err, "Could not enable approle auth method")
+		}
 	}
 
 	newVault.mountSecretEngine("secret", &vaultApi.MountInput{Type: "kv", Options: map[string]string{"version": "1"}})
@@ -220,17 +225,22 @@ func (newVault *BaoVault) initVault() {
 	newVault.mountSecretEngine("transit", &vaultApi.MountInput{Type: "transit"})
 
 	// Audit logs will be exposed via TCP and will be redirected to stdout on another container. Promtail can later ingest the stdout.
-	err = newVault.client.Sys().EnableAuditWithOptions("socket", &vaultApi.EnableAuditOptions{
-		Type:        "socket",
-		Description: "",
-		Options: map[string]string{
-			"address":       _BAOVAULT_LOGGER_ADDRESS,
-			"socket_type":   "tcp",
-			"write_timeout": "5s",
-		},
-	})
-	if err != nil {
-		logging.LogErrorAndGracefulShutdown(logger, err, "could not enable auditing")
+	existingAudits, _ := newVault.client.Sys().ListAudit()
+	_, socketAuditExists := existingAudits["socket/"]
+	if !socketAuditExists {
+		logger.Info("Audit was not set up. Setting up socket audit ...")
+		err = newVault.client.Sys().EnableAuditWithOptions("socket", &vaultApi.EnableAuditOptions{
+			Type:        "socket",
+			Description: "",
+			Options: map[string]string{
+				"address":       _BAOVAULT_LOGGER_ADDRESS,
+				"socket_type":   "tcp",
+				"write_timeout": "5s",
+			},
+		})
+		if err != nil {
+			logging.LogErrorAndGracefulShutdown(logger, err, "could not enable auditing")
+		}
 	}
 
 	// Make policies
@@ -276,6 +286,13 @@ func (newVault *BaoVault) initVault() {
 // Sets up features, policies and auth methods. Requires a (very short lived) token with high privileges set as env variable (ADMIN_VAULT_TOKEN)
 func MakeVault() (newVault BaoVault) {
 	newVault.client = makeVaultClient()
+	health, err := newVault.client.Sys().Health()
+	if err != nil || health == nil || !health.Initialized || health.Sealed {
+		logging.LogErrorAndGracefulShutdown(logger.WithFields(logrus.Fields{
+			"baovaultOrigin": _BAOVAULT_ORIGIN,
+			"health":         health,
+		}), err, "Could not connect to baovault")
+	}
 	newVault.initVault()
 	newVault.TransitEngine = transit.MakeEngine(newVault.client.Logical())
 

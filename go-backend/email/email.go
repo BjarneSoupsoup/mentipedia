@@ -124,28 +124,33 @@ func MakeEmailService(vault *baovault.BaoVault) (service EmailService) {
 }
 
 // Strictly conforms to RFC 2822
-func (service EmailService) makeEmailString(recipientAddress string, recipientName string, body string) (mailMessage string) {
+func (service EmailService) makeEmailString(recipientAddress string, recipientName string, body string, subject string) (mailMessage string) {
 	from := mail.Address{Name: service.senderName, Address: service.senderAddress}
 	to := mail.Address{Name: recipientName, Address: recipientAddress}
 
 	mailMessage += "From: " + from.String() + "\r\n"
 	mailMessage += "To: " + to.String() + "\r\n"
+	mailMessage += "Subject: " + subject + "\r\n"
 	mailMessage += "MIME-Version: 1.0\r\n"
-	mailMessage += "Content-Type: text/plain; charset=\"UTF-8\"\r\n\r\n"
+	mailMessage += "Content-Type: text/html; charset=\"UTF-8\"\r\n\r\n"
 	mailMessage += body
 
 	return
 }
 
-func (service EmailService) SendEmail(recipientAddress string, recipientName string, body string) (err error) {
+func (service EmailService) SendEmail(recipientAddress string, recipientName string, body string, subject string) (err error) {
 	if service.gmailService == nil {
 		return errors.New("Gmail API secret was not configured")
 	}
 	response, err := service.gmailService.Users.Messages.Send("me", &gmail.Message{
-		Raw: base64.URLEncoding.EncodeToString([]byte(service.makeEmailString(recipientAddress, recipientName, body))),
+		Raw: base64.URLEncoding.EncodeToString([]byte(service.makeEmailString(recipientAddress, recipientName, body, subject))),
 	}).Do()
 	if err != nil {
-		resJson, _ := response.Payload.MarshalJSON()
+		var resJson string
+		if response != nil {
+			resJsonBytes, _ := response.Payload.MarshalJSON()
+			resJson = string(resJsonBytes)
+		}
 		errorJson, _ := json.Marshal(map[string]any{
 			"gmailAPIError": map[string]any{
 				"error":    err.Error(),

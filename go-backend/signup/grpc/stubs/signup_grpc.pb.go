@@ -19,8 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SignupService_SendSignupEmail_FullMethodName      = "/scheduler.SignupService/SendSignupEmail"
-	SignupService_DecodeAndVerifyToken_FullMethodName = "/scheduler.SignupService/DecodeAndVerifyToken"
+	SignupService_SendSignupEmail_FullMethodName      = "/signup.SignupService/SendSignupEmail"
+	SignupService_DecodeAndVerifyToken_FullMethodName = "/signup.SignupService/DecodeAndVerifyToken"
 )
 
 // SignupServiceClient is the client API for SignupService service.
@@ -144,7 +144,7 @@ func _SignupService_DecodeAndVerifyToken_Handler(srv interface{}, ctx context.Co
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var SignupService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "scheduler.SignupService",
+	ServiceName: "signup.SignupService",
 	HandlerType: (*SignupServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{

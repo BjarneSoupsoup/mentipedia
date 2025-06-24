@@ -1,18 +1,22 @@
+- Remove all secrets form environment variables
+- Add profiles to docker compose (prod/dev)
+- Make optimized production build, exclusively dependent on (non-secret, public) environment variables for configuration
+    - nextjs image should have packages pre-fetched
+
 - Backend:
-    - add grpc healthcheck
-    - Remove sqlite DB, unify with postgres.
     - signupEmail mentirologo should check that the user is not already registered
 - Create mentirologo feature:
     - Exam for sign up
         -> should check email + user are not registered already
-    - Exam validation
     - Session management
     - Add mentiras
     - Edit mentiras
     - Remove mentiras
-- Remake pinochometro svg
+- Remake pinochometro svg   
+    - Use guides to fully utilize the space in the ruler.
+    - Make labels horizontal (except VILLANO)
 - Remake noses to fit the number of points in the Pinochometro ruler
 - Add nose position to portraits
 - Add proper styling for desktop viewport
-- Check license is embedded in all html and js chunks
+- Add link to "licensing" page, showing the full license text, and all package licenses. Also, a link to the github repo
 - Add data analytics stack (promtail + loki + grafana)

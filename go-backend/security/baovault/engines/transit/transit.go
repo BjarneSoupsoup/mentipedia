@@ -29,6 +29,7 @@ func (engine Engine) CreateKey(keyPath keyPath) (err error) {
 	_, err = engine.vaultLogicalApi.Write(fmt.Sprintf("/transit/keys/%s", keyPath), map[string]any{
 		"type":               "hmac",
 		"auto_rotate_period": "180d",
+		"key_size":           32,
 	})
 	if err != nil {
 		return
@@ -39,6 +40,7 @@ func (engine Engine) CreateKey(keyPath keyPath) (err error) {
 // Signature is base64 encoding of an HMAC
 func (engine Engine) Sign(keyPath keyPath, message []byte) (signature string, err error) {
 	var secret *vaultApi.Secret
+
 	secret, err = engine.vaultLogicalApi.Write(fmt.Sprintf("/transit/hmac/%s", keyPath), map[string]any{
 		"input": base64.URLEncoding.EncodeToString(message),
 	})

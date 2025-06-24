@@ -1,3 +1,5 @@
+//go:generate protoc --go_out=./grpc/stubs --go_opt=paths=source_relative --go-grpc_out=./grpc/stubs --go-grpc_opt=paths=source_relative -I ../../../../../common/interface signup.proto
+
 package signup
 
 import (
@@ -21,9 +23,12 @@ import (
 
 var _FORUM_DOMAIN_ORIGIN = os.Getenv("FORUM_DOMAIN_ORIGIN")
 
-const _TOKEN_EXPIRY_DURATION_SECONDS = 72 * 60 * 60
+const _TOKEN_EXPIRY_DURATION_SECONDS = 120 * 60
 
-var logger = logrus.WithField("unit", "signupEmailService")
+// RFC 2047 encoded
+const _SIGNUP_EMAIL_SUBJECT = "=?UTF-8?Q?Finalizar_registro_como_mentir=C3=B3logo?="
+
+var logger = logrus.WithField("unit", "signupService")
 
 type signupService struct {
 	stubs.UnimplementedSignupServiceServer
@@ -31,13 +36,13 @@ type signupService struct {
 	baovault     *baovault.BaoVault
 }
 
-func (service signupService) createSignupUrlTokenKey() {
-	service.baovault.TransitEngine.CreateKey(transit.SIGNUP_EMAIL_URL_TOKEN)
+func (service signupService) createSignupUrlTokenKey() error {
+	return service.baovault.TransitEngine.CreateKey(transit.SIGNUP_EMAIL_URL_TOKEN)
 }
 
 func (service signupService) signupUrlTokenKeyExists() bool {
-	_, err := service.baovault.TransitEngine.ReadKey(transit.SIGNUP_EMAIL_URL_TOKEN)
-	return err == nil
+	secret, err := service.baovault.TransitEngine.ReadKey(transit.SIGNUP_EMAIL_URL_TOKEN)
+	return err == nil && secret != nil
 }
 
 func MakeSignupEmailService(dbCon *sql.DB, emailService *email.EmailService, baovault *baovault.BaoVault) (service *signupService) {
@@ -47,7 +52,14 @@ func MakeSignupEmailService(dbCon *sql.DB, emailService *email.EmailService, bao
 
 	// Potentially, the key could be created every time at server boot. However, this would pollute the keyring, filling it with useless keys. It's better to only create it once
 	if !service.signupUrlTokenKeyExists() {
-		service.createSignupUrlTokenKey()
+		loggerContext := logger.WithField("keyPath", transit.SIGNUP_EMAIL_URL_TOKEN)
+		loggerContext.Info("Signup URL signing key did not exist. Creating it ...")
+		err := service.createSignupUrlTokenKey()
+		if err != nil {
+			loggerContext.WithField("error", err).Error("Could not create signup url signing key")
+		} else {
+			loggerContext.Info("Succesfuly created key")
+		}
 	}
 
 	return
@@ -97,10 +109,14 @@ func (service signupService) makeSignupMailEmailBody(mentirologo *stubs.EmailRec
 	return
 }
 
-func (service signupService) DecodeAndVerify(ctx context.Context, req *stubs.SingupEmailTokenString) (res *stubs.SignupEmailToken, err error) {
+func (service signupService) DecodeAndVerifyToken(ctx context.Context, req *stubs.SingupEmailTokenString) (res *stubs.SignupEmailToken, err error) {
+	if req.GetToken() == "" {
+		err = status.Error(codes.InvalidArgument, "token string is empty")
+		return
+	}
 	var unmarshalledToken stubs.SignupEmailToken
 	var verificationOK bool
-	unmarshalledToken, verificationOK, err = token.UnmarshallSignedToken(*service.baovault, req.Token)
+	unmarshalledToken, verificationOK, err = token.UnmarshallSignedToken(*service.baovault, req.GetToken())
 	if err != nil {
 		logger.WithError(err).Error("Error unmarshalling and verifying signup email token")
 		err = status.Errorf(codes.Internal, "internal error while unmarshalling token: %+v", err)
@@ -127,6 +143,10 @@ func (service signupService) DecodeAndVerify(ctx context.Context, req *stubs.Sin
 }
 
 func (service signupService) SendSignupEmail(ctx context.Context, req *stubs.EmailRecipient) (res *stubs.EmptyMsg, err error) {
+	if req.GetMentirologoEmail() == "" || req.GetMentirologoName() == "" {
+		err = status.Error(codes.InvalidArgument, "empty fields in request")
+		return
+	}
 	loggerContext := logger.WithField("mentirologo", req.GetMentirologoName())
 	var emailBody string
 	emailBody, err = service.makeSignupMailEmailBody(req)
@@ -134,10 +154,11 @@ func (service signupService) SendSignupEmail(ctx context.Context, req *stubs.Ema
 		loggerContext.WithField("error", err).Error("Could not make email body")
 		return
 	}
-	err = service.emailService.SendEmail(req.GetMentirologoEmail(), req.GetMentirologoName(), emailBody)
+	err = service.emailService.SendEmail(req.GetMentirologoEmail(), req.GetMentirologoName(), emailBody, _SIGNUP_EMAIL_SUBJECT)
 	if err != nil {
 		loggerContext.WithField("error", err).Error("Could not send email")
 		return
 	}
+	logger.WithField("recipient", req.GetMentirologoName()).Info("Sent signup email")
 	return
 }

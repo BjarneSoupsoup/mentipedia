@@ -211,20 +211,20 @@ var File_signup_proto protoreflect.FileDescriptor
 
 const file_signup_proto_rawDesc = "" +
 	"\n" +
-	"\fsignup.proto\x12\tscheduler\".\n" +
+	"\fsignup.proto\x12\x06signup\".\n" +
 	"\x16SingupEmailTokenString\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"h\n" +
 	"\x0eEmailRecipient\x12)\n" +
 	"\x10mentirologo_name\x18\x01 \x01(\tR\x0fmentirologoName\x12+\n" +
-	"\x11mentirologo_email\x18\x02 \x01(\tR\x10mentirologoEmail\"i\n" +
-	"\x10SignupEmailToken\x127\n" +
-	"\trecipient\x18\x01 \x01(\v2\x19.scheduler.EmailRecipientR\trecipient\x12\x1c\n" +
+	"\x11mentirologo_email\x18\x02 \x01(\tR\x10mentirologoEmail\"f\n" +
+	"\x10SignupEmailToken\x124\n" +
+	"\trecipient\x18\x01 \x01(\v2\x16.signup.EmailRecipientR\trecipient\x12\x1c\n" +
 	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\"\n" +
 	"\n" +
-	"\bEmptyMsg2\xaa\x01\n" +
-	"\rSignupService\x12A\n" +
-	"\x0fSendSignupEmail\x12\x19.scheduler.EmailRecipient\x1a\x13.scheduler.EmptyMsg\x12V\n" +
-	"\x14DecodeAndVerifyToken\x12!.scheduler.SingupEmailTokenString\x1a\x1b.scheduler.SignupEmailTokenB)Z'mentipedia/go-backend/signup/grpc/stubsb\x06proto3"
+	"\bEmptyMsg2\x9e\x01\n" +
+	"\rSignupService\x12;\n" +
+	"\x0fSendSignupEmail\x12\x16.signup.EmailRecipient\x1a\x10.signup.EmptyMsg\x12P\n" +
+	"\x14DecodeAndVerifyToken\x12\x1e.signup.SingupEmailTokenString\x1a\x18.signup.SignupEmailTokenB)Z'mentipedia/go-backend/signup/grpc/stubsb\x06proto3"
 
 var (
 	file_signup_proto_rawDescOnce sync.Once
@@ -240,17 +240,17 @@ func file_signup_proto_rawDescGZIP() []byte {
 
 var file_signup_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_signup_proto_goTypes = []any{
-	(*SingupEmailTokenString)(nil), // 0: scheduler.SingupEmailTokenString
-	(*EmailRecipient)(nil),         // 1: scheduler.EmailRecipient
-	(*SignupEmailToken)(nil),       // 2: scheduler.SignupEmailToken
-	(*EmptyMsg)(nil),               // 3: scheduler.EmptyMsg
+	(*SingupEmailTokenString)(nil), // 0: signup.SingupEmailTokenString
+	(*EmailRecipient)(nil),         // 1: signup.EmailRecipient
+	(*SignupEmailToken)(nil),       // 2: signup.SignupEmailToken
+	(*EmptyMsg)(nil),               // 3: signup.EmptyMsg
 }
 var file_signup_proto_depIdxs = []int32{
-	1, // 0: scheduler.SignupEmailToken.recipient:type_name -> scheduler.EmailRecipient
-	1, // 1: scheduler.SignupService.SendSignupEmail:input_type -> scheduler.EmailRecipient
-	0, // 2: scheduler.SignupService.DecodeAndVerifyToken:input_type -> scheduler.SingupEmailTokenString
-	3, // 3: scheduler.SignupService.SendSignupEmail:output_type -> scheduler.EmptyMsg
-	2, // 4: scheduler.SignupService.DecodeAndVerifyToken:output_type -> scheduler.SignupEmailToken
+	1, // 0: signup.SignupEmailToken.recipient:type_name -> signup.EmailRecipient
+	1, // 1: signup.SignupService.SendSignupEmail:input_type -> signup.EmailRecipient
+	0, // 2: signup.SignupService.DecodeAndVerifyToken:input_type -> signup.SingupEmailTokenString
+	3, // 3: signup.SignupService.SendSignupEmail:output_type -> signup.EmptyMsg
+	2, // 4: signup.SignupService.DecodeAndVerifyToken:output_type -> signup.SignupEmailToken
 	3, // [3:5] is the sub-list for method output_type
 	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name

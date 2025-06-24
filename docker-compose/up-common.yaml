@@ -1,0 +1,77 @@
+name: mentipedia
+
+services:
+  postgresdb:
+    user: ${UID}:${GID}
+    image: postgres:17.5-alpine3.20
+    networks:
+      - mentipedia_net
+    volumes:
+      - ../storage/pgsql_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mentipedia_pgsql_test_dev -d mentipedia"]
+      interval: 1s
+      timeout: 5s
+      retries: 5
+    environment:
+      # For dev purposes
+      - POSTGRES_USER=mentipedia_pgsql_test_dev
+      - POSTGRES_PASSWORD=mentipedia
+      - POSTGRES_DB=mentipedia
+
+  # Centralized secret storage
+  baovault:
+    image: openbao/openbao:2.2
+    ports:
+      - "10005:8200"
+    environment:
+      - BAO_ADDR=${BAO_ADDR}
+    networks:
+      - vault_net
+    entrypoint: ["/bin/bao"]
+    command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8200", "-dev-root-token-id=mentipedia", "-dev-kv-v1"]
+    healthcheck:
+      test: ["CMD", "bao", "status"]
+      interval: 1s
+      timeout: 5s
+      retries: 5
+
+  baovault-logger:
+    image: alpine/socat
+    networks:
+      - vault_net
+    # ignore stderr, as it's mostly harmelss warnings
+    entrypoint: ["sh", "-c", "socat TCP-LISTEN:10000,fork STDOUT 2>/dev/null"]
+    healthcheck:
+      test: ["CMD-SHELL", "socat -T1 - tcp:localhost:10000 < /dev/null || exit 1"]
+      interval: 1s
+      timeout: 5s
+      retries: 5
+    attach: ${BAOVAULT_LOGGER_ENABLED}
+
+  dbpopulator:
+    user: ${UID}:${GID}    
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    build:
+      context: ../dbpopulator
+    command: [
+      "--pgsql-connection-str", "postgresql://mentipedia_pgsql_test_dev:mentipedia@postgresdb:5432/mentipedia", "--run-seeder",
+      "--minio-host", "minio", "--minio-access-key", "mentipedia-minio", "--minio-secret-key", "mentipedia"
+    ]
+    networks:
+      - mentipedia_net
+
+networks:
+  mentipedia_net:
+    driver: bridge
+    ipam:
+      driver: default
+  vault_net:
+    driver: bridge
+    ipam:
+      driver: default
+

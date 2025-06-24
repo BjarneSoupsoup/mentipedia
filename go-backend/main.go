@@ -30,5 +30,6 @@ func main() {
 
 	go grpc.Serve()
 	go rest.Serve()
+
 	select {}
 }

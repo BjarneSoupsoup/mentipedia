@@ -13,8 +13,8 @@ import (
 )
 
 type signedMessage struct {
-	payloadBytes []byte
-	signature    string
+	PayloadBytes []byte
+	Signature    string
 }
 
 func MakeSignedToken(vault baovault.BaoVault, recipient *stubs.EmailRecipient) (token string, err error) {
@@ -48,17 +48,17 @@ func UnmarshallSignedToken(vault baovault.BaoVault, tokenString string) (tokenSt
 		return
 	}
 	var signedMessage signedMessage
-	err = gob.NewDecoder(bytes.NewReader(tokenBytes)).Decode(&signedMessage)
+	err = gob.NewDecoder(bytes.NewBuffer(tokenBytes)).Decode(&signedMessage)
 	if err != nil {
 		return
 	}
 
-	err = proto.Unmarshal(signedMessage.payloadBytes, &tokenStruct)
+	err = proto.Unmarshal(signedMessage.PayloadBytes, &tokenStruct)
 	if err != nil {
 		return
 	}
 
-	verificationOk, err = vault.TransitEngine.Verify(transit.SIGNUP_EMAIL_URL_TOKEN, signedMessage.payloadBytes, signedMessage.signature)
+	verificationOk, err = vault.TransitEngine.Verify(transit.SIGNUP_EMAIL_URL_TOKEN, signedMessage.PayloadBytes, signedMessage.Signature)
 	if err != nil {
 		return
 	}

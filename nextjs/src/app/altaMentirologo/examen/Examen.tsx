@@ -2,12 +2,9 @@ import { checkExam } from "@/lib/examen/checker";
 import { PREGUNTAS } from "@/lib/examen/examen";
 import { RespuestaT } from "@/lib/examen/types";
 import DepresseableButton from "@/lib/ui/DepresseableButton";
+import { InputField } from "@/lib/ui/Forms";
 import Form from "next/form";
 import React, { useActionState, useEffect, useRef, useState } from "react";
-
-function InputField({ name, type, required = true, ...rest }: { name: string, type: string, required?: boolean, [key: string]: any }) {
-    return <input required={required} className="pl-1 border-1 border-black w-48" name={name} type={type} { ...rest }/>
-}
 
 function MultiTextField({ multiTextInputName, originalRequest }: { multiTextInputName: string, originalRequest: FormData | undefined }) {
     const [ inputFields, setInputFields ] = useState<any[]>([])
@@ -86,10 +83,10 @@ function renderPreguntaInput(pregunta_idx: number, respuesta: RespuestaT, origin
 
 export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExamenFinish: (nombreMentirologo: string, emailMentirologo: string) => void }) {
     const [ checkExamFormState, checkExamFormAction ] = useActionState(checkExam, undefined)
-    const originalRequest = checkExamFormState === undefined ? undefined : checkExamFormState.originalRequest! as FormData
+    const originalRequest = checkExamFormState === undefined ? undefined : checkExamFormState!.originalRequest! as FormData
 
     useEffect(() => {
-        if (checkExamFormState !== undefined && checkExamFormState.checkOk === true) {
+        if (checkExamFormState !== undefined && checkExamFormState!.checkOk === true) {
             onSuccessfulExamenFinish(
                 originalRequest!.get("nombreMentirologo")!.toString(), 
                 originalRequest!.get("emailMentirologo")!.toString()
@@ -109,9 +106,9 @@ export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExame
 
     const examForm = <Form 
             action={ checkExamFormAction } className="flex flex-col justify-start items-start gap-8">
-            <div className="text-xl flex flex-col w-60 gap-5">
+            <div className="flex flex-col w-60 gap-5">
                 <div>
-                    <p><b>Nombre del solicitante:</b></p>
+                    <p className="text-xl"><b>Nombre del solicitante:</b></p>
                     <InputField 
                         name="nombreMentirologo" type="text" 
                     defaultValue={getDefaultValueBackFromOriginalRequest(originalRequest, "nombreMentirologo") } 
@@ -121,7 +118,7 @@ export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExame
                     </p>
                 </div>
                 <div>
-                    <p><b>Correo electrónico:</b></p>
+                    <p className="text-xl"><b>Correo electrónico:</b></p>
                     <InputField 
                         name="emailMentirologo" type="email"
                         defaultValue={getDefaultValueBackFromOriginalRequest(originalRequest, "emailMentirologo") } 

@@ -19,6 +19,7 @@ def init_postgresdb(pgsql_connection_str, run_seeder: bool):
                 cursor.execute("""
                     DELETE FROM Mentiras;
                     DELETE FROM Mentirosos;
+                    DELETE FROM Mentirologos;
                 """)
                 seeder.seed_postgresdb(cursor, db_con)
                 db_con.commit()

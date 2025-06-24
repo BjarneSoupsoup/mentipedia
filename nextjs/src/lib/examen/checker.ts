@@ -1,12 +1,12 @@
 "use server"
 
-import { insertMentirologo } from "../db"
+import { getMentirologoId, insertMentirologo } from "../db"
+import { getSignupServiceClient } from "../signup/signup"
 import { log } from "../system"
 import { PREGUNTAS } from "./examen"
 import { RespuestaListaTextos, RespuestaNumerico, RespuestaT, RespuestaTexto } from "./types"
-import { SignupServiceClient } from "@/lib/grpc/stubs/signup_grpc_pb"
 import { EmailRecipient } from "@/lib/grpc/stubs/signup_pb"
-import { credentials as grpcCredentials } from "@grpc/grpc-js"
+
 
 
 const MAX_ALLOWED_WRONG_ANSWERS = 1
@@ -15,16 +15,6 @@ interface checkResponseType {
     isOk: boolean,
     failureReason ?: string
 }
-
-var backendSignupServiceGrpcClient: SignupServiceClient | undefined = undefined
-
-function getSignupServiceClient() {
-    if (backendSignupServiceGrpcClient === undefined) {
-        backendSignupServiceGrpcClient = new SignupServiceClient(process.env.GO_BACKEND_GRPC_ADDRESS!, grpcCredentials.createInsecure());
-    }
-    return backendSignupServiceGrpcClient
-}
-
 
 function compareStringToList(userInput: string, possibleExpectedValues: string[]): boolean {
     for (let i = 0; i < possibleExpectedValues.length; ++i) {
@@ -104,12 +94,23 @@ export interface CheckExamResponseType {
     originalRequest?: FormData
 }
 
-export async function checkExam(_, formData: FormData): Promise<CheckExamResponseType> {
+export async function checkExam(_, formData: FormData): Promise<CheckExamResponseType | null> {
     const formDataNonSensitive = formData.entries().filter((x => !new Set(["nombreMentirologo", "emailMentirologo"]).has(x[0]))).toArray()
     const examSubmissionDateTimestamp = new Date()
 
+    const emailRecipient = new EmailRecipient()
+    emailRecipient.setMentirologoEmail(formData.get("emailMentirologo")?.toString()!)
+    emailRecipient.setMentirologoName(formData.get("nombreMentirologo")?.toString()!)
+    
+    const preExistingMentirologoId = await getMentirologoId(emailRecipient)
+    if (preExistingMentirologoId !== null) {
+        log({ level: "WARN", msg: { formData: formDataNonSensitive, errCode: "PREEXISTING_MENTIROLOGO_EXAMEN" }, unit: "checkExamen" })
+        // TODO: this should actually return an error. Use validation, use zod
+        return null
+    }
+    
     log({ level: "INFO", msg: { formData: formDataNonSensitive }, unit: "checkExamen"})
-
+    
     let numOfWrongAnswers = 0
     let passedExam = false
     try {
@@ -133,9 +134,6 @@ export async function checkExam(_, formData: FormData): Promise<CheckExamRespons
 
     if (passedExam) {
         log({ level: "INFO", msg: {"msg": "mentirologo successfully passed the test. Sending email."}, unit: "checkExamen" })
-        const emailRecipient = new EmailRecipient()
-        emailRecipient.setMentirologoEmail(formData.get("emailMentirologo")?.toString()!)
-        emailRecipient.setMentirologoName(formData.get("nombreMentirologo")?.toString()!)
 
         getSignupServiceClient().sendSignupEmail(emailRecipient, function (err, _) {
             if (err !== null) {

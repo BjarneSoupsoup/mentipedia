@@ -5,6 +5,7 @@ import { MentirosoDAO } from "./mentiroso"
 import { MentiraSummaryDAO } from "./mentiras"
 import { PageDAO } from "./ui/infiScroll"
 import { isDevMode } from "./system"
+import { EmailRecipient } from "./grpc/stubs/signup_pb"
 
 const MAX_MENTIRA_RESULTS_WEBSEARCH_PER_QUERY = 10
 const MAX_MENTIROSOS_LANDING_PAGE_PER_QUERY = 10
@@ -206,6 +207,16 @@ export async function insertMentirologo(examSubmissionTimestamp: Date, mentirolo
     const x = await submitQuery(`
         INSERT INTO Mentirologos(email, mentirologo_name, exam_finish_date) VALUES ($1, $2, $3) RETURNING id
     `, [email, mentirologoName, examSubmissionTimestamp])
+    if (!x || x.length != 1) {
+        return null
+    }
+    return x[0].id
+}
+
+export async function getMentirologoId(emailRecipient: EmailRecipient): Promise<number | null> {
+    const x = await submitQuery(`
+        SELECT id from Mentirologos WHERE email = $1 AND mentirologo_name = $2
+    `, [emailRecipient.getMentirologoEmail(), emailRecipient.getMentirologoEmail()])
     if (!x || x.length != 1) {
         return null
     }
