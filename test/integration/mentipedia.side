@@ -1,0 +1,190 @@
+{
+  "id": "69a55545-31a4-47ab-92c5-0346ead8f113",
+  "version": "2.0",
+  "name": "mentipedia",
+  "url": "https://localhost:8443",
+  "tests": [{
+    "id": "7a243051-7257-473d-b294-3af3ff9ca7b7",
+    "name": "alta mentirologo",
+    "commands": [{
+      "id": "e931aa59-8260-40df-81db-afe2565a8b0e",
+      "comment": "",
+      "command": "open",
+      "target": "/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "1d3383c1-e639-4d1c-b771-c14eb27bf661",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1739x978",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "064486cc-3c5a-4f40-bd7e-a139ab57506b",
+      "comment": "",
+      "command": "click",
+      "target": "css=.w-full:nth-child(1) > .flex",
+      "targets": [
+        ["css=.w-full:nth-child(1) > .flex", "css:finder"],
+        ["xpath=//a[contains(@href, '/mentiroso/pedro-sanchez')]", "xpath:href"],
+        ["xpath=//li/a", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "687411f5-9af7-43f4-a316-4257a94e7ffe",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Date de alta como mentirólogo",
+      "targets": [
+        ["linkText=Date de alta como mentirólogo", "linkText"],
+        ["css=.pb-2 > .undefined", "css:finder"],
+        ["xpath=//a[contains(text(),'Date de alta como mentirólogo')]", "xpath:link"],
+        ["xpath=//a[contains(@href, '/altaMentirologo/examen')]", "xpath:href"],
+        ["xpath=//div/a", "xpath:position"],
+        ["xpath=//a[contains(.,'Date de alta como mentirólogo')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "007c1756-f311-4115-b38c-87ddf2158855",
+      "comment": "",
+      "command": "click",
+      "target": "css=.border-1",
+      "targets": [
+        ["css=.border-1", "css:finder"],
+        ["xpath=//button[@type='button']", "xpath:attributes"],
+        ["xpath=//article/div/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Realizar el examen')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "6a87ceff-c130-4433-9047-1fd2ec6e4eb8",
+      "comment": "",
+      "command": "click",
+      "target": "css=div:nth-child(1) > .text-xl > b",
+      "targets": [
+        ["css=div:nth-child(1) > .text-xl > b", "css:finder"],
+        ["xpath=//b", "xpath:position"],
+        ["xpath=//b[contains(.,'Nombre del solicitante:')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "515ef011-4a37-4345-93c1-1362ecd58af4",
+      "comment": "",
+      "command": "click",
+      "target": "name=nombreMentirologo",
+      "targets": [
+        ["name=nombreMentirologo", "name"],
+        ["css=div:nth-child(1) > .flex > .pl-1", "css:finder"],
+        ["xpath=//input[@name='nombreMentirologo']", "xpath:attributes"],
+        ["xpath=//div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "ab349228-051c-4f47-ba22-c4d0aa3588f9",
+      "comment": "",
+      "command": "type",
+      "target": "name=nombreMentirologo",
+      "targets": [
+        ["name=nombreMentirologo", "name"],
+        ["css=div:nth-child(1) > .flex > .pl-1", "css:finder"],
+        ["xpath=//input[@name='nombreMentirologo']", "xpath:attributes"],
+        ["xpath=//div/div/input", "xpath:position"]
+      ],
+      "value": "pedritoMentirosete"
+    }, {
+      "id": "9b36612f-ab92-49e4-aee9-b1b810094b44",
+      "comment": "",
+      "command": "click",
+      "target": "name=emailMentirologo",
+      "targets": [
+        ["name=emailMentirologo", "name"],
+        ["css=.w-full > .flex > .flex > .flex > div:nth-child(2) > .flex > .pl-1", "css:finder"],
+        ["xpath=//input[@name='emailMentirologo']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "3b5f7ac4-62fc-4acd-b24d-a80e1bb967bf",
+      "comment": "",
+      "command": "type",
+      "target": "name=emailMentirologo",
+      "targets": [
+        ["name=emailMentirologo", "name"],
+        ["css=.w-full > .flex > .flex > .flex > div:nth-child(2) > .flex > .pl-1", "css:finder"],
+        ["xpath=//input[@name='emailMentirologo']", "xpath:attributes"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": "jorgito.donis.del.alamo7@gmail.com"
+    }, {
+      "id": "09e89359-99a4-492b-9923-b5be2d701a5a",
+      "comment": "",
+      "command": "click",
+      "target": "name=respuesta_0",
+      "targets": [
+        ["name=respuesta_0", "name"],
+        ["css=.flex:nth-child(2) > .flex > .pl-1", "css:finder"],
+        ["xpath=//input[@name='respuesta_0']", "xpath:attributes"],
+        ["xpath=//form/div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "7b314c8f-ed28-4059-810f-e83cf9c9b777",
+      "comment": "",
+      "command": "type",
+      "target": "name=respuesta_0",
+      "targets": [
+        ["name=respuesta_0", "name"],
+        ["css=.flex:nth-child(2) > .flex > .pl-1", "css:finder"],
+        ["xpath=//input[@name='respuesta_0']", "xpath:attributes"],
+        ["xpath=//form/div[2]/div/input", "xpath:position"]
+      ],
+      "value": "monarquía parlamentaria"
+    }, {
+      "id": "13cb8064-68bb-4c12-b30c-b31eb9b5820e",
+      "comment": "",
+      "command": "click",
+      "target": "name=respuesta_1",
+      "targets": [
+        ["name=respuesta_1", "name"],
+        ["css=.flex:nth-child(3) .pl-1", "css:finder"],
+        ["xpath=//input[@name='respuesta_1']", "xpath:attributes"],
+        ["xpath=//div[3]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "261ad07f-d4b5-4e60-84c5-e72e2034df39",
+      "comment": "",
+      "command": "type",
+      "target": "name=respuesta_1",
+      "targets": [
+        ["name=respuesta_1", "name"],
+        ["css=.flex:nth-child(3) .pl-1", "css:finder"],
+        ["xpath=//input[@name='respuesta_1']", "xpath:attributes"],
+        ["xpath=//div[3]/div/input", "xpath:position"]
+      ],
+      "value": "1910"
+    }, {
+      "id": "00fdd7ba-c97f-4735-a6eb-22f1bdbb242a",
+      "comment": "",
+      "command": "click",
+      "target": "css=.gap-8",
+      "targets": [
+        ["css=.gap-8", "css:finder"],
+        ["xpath=//form[@action=\"javascript:throw new Error('A React form was unexpectedly submitted. If you called form.submit() manually, consider using form.requestSubmit() instead. If you\\'re trying to use event.stopPropagation() in a submit event handler, consider also calling event.preventDefault().')\"]", "xpath:attributes"],
+        ["xpath=//div/div/form", "xpath:position"]
+      ],
+      "value": ""
+    }]
+  }],
+  "suites": [{
+    "id": "8aeeeb89-d347-4d51-8961-d9e7277d0c5d",
+    "name": "Default Suite",
+    "persistSession": false,
+    "parallel": false,
+    "timeout": 300,
+    "tests": ["7a243051-7257-473d-b294-3af3ff9ca7b7"]
+  }],
+  "urls": ["https://localhost:8443/"],
+  "plugins": []
+}

@@ -2,23 +2,46 @@ import { Dispatch, SetStateAction, useActionState, useEffect, useState } from "r
 import { debounce } from "throttle-debounce"
 import { z } from 'zod'
 
-const FIELD_VALIDATION_THROTTLE_MS = 100
+const FIELD_VALIDATION_THROTTLE_MS = 500
 
-type FiledErrorsValidationMessages<T extends z.ZodType> = z.inferFlattenedErrors<T>['fieldErrors']
+type FieldErrorsValidationMessages<T extends z.ZodType> = z.inferFlattenedErrors<T>['fieldErrors']
 
-type ServerActionResponse<T extends z.ZodType> = {
-    originalRequest: { [key: string]: FormDataEntryValue }
-    validationErrors: FiledErrorsValidationMessages<T>
-}
-type ServerActionFun<T extends z.ZodType> = (prevReq: ServerActionResponse<T> | null, req: FormData) => Promise<ServerActionResponse<T> | null>
+type ServerActionResponse<T extends z.ZodType, Y> = DiscriminableUnion<{
+    validationErrorResponse: {
+        originalRequest: { [key: string]: FormDataEntryValue },
+        errors: FieldErrorsValidationMessages<T>
+    },
+    repsonse: {
+        originalRequest: { [key: string]: FormDataEntryValue },
+        data: Y
+    }
+}>
 
-export function useValidatedForm<T extends z.ZodType>(serverAction: ServerActionFun<T>, schema: T) {
-    const [formState, formAction] = useActionState(serverAction, null)
-    const [formValidationErrors, setFormValidationErrors] = useState<FiledErrorsValidationMessages<T>>({})
+export function useValidatedForm<T extends z.ZodType, Y>(serverAction: (request: z.infer<T>) => Promise<Y>, requestSchema: T) {
+    type R = ServerActionResponse<T, Y>
+    const reactServerAction = async (_: R | undefined, req: FormData): Promise<R | undefined> => {
+        const rawRequestData = Object.fromEntries(req.entries())
+        const validationRes = requestSchema.safeParse(rawRequestData)
+        if (!validationRes.success) {
+            return {
+                originalRequest: rawRequestData,
+                type: "validationErrorResponse",
+                errors: validationRes.error.flatten().fieldErrors
+            }
+        }
+        return {
+            type: "repsonse",
+            originalRequest: rawRequestData,
+            data: await serverAction(validationRes.data)
+        }
+    }
+
+    const [formState, formAction] = useActionState(reactServerAction, undefined)
+    const [formValidationErrors, setFormValidationErrors] = useState<FieldErrorsValidationMessages<T>>({})
 
     useEffect(() => {
-        if (formState?.validationErrors) {
-            setFormValidationErrors(formState.validationErrors)
+        if (formState?.type === "validationErrorResponse") {
+            setFormValidationErrors(formState.errors)
         } else {
             setFormValidationErrors({})
         }
@@ -28,7 +51,7 @@ export function useValidatedForm<T extends z.ZodType>(serverAction: ServerAction
     return { formValidationErrors, setFormValidationErrors, formAction }
 }
 
-export function makeInputValidationCallback<T extends z.ZodType>(validationStateSetter: Dispatch<SetStateAction<FiledErrorsValidationMessages<T>>>, schema: z.ZodType) {
+export function makeInputValidationCallback<T extends z.ZodType>(validationStateSetter: Dispatch<SetStateAction<FieldErrorsValidationMessages<T>>>, schema: z.ZodType) {
     return (x: React.ChangeEvent<HTMLInputElement>) => {
         debounce(
             FIELD_VALIDATION_THROTTLE_MS,

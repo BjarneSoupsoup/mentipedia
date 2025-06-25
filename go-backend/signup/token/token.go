@@ -35,7 +35,7 @@ func MakeSignedToken(vault baovault.BaoVault, recipient *stubs.EmailRecipient) (
 	var buffer bytes.Buffer
 	gob.NewEncoder(&buffer).Encode(tokenStruct)
 
-	token = base64.URLEncoding.EncodeToString(buffer.Bytes())
+	token = base64.StdEncoding.EncodeToString(buffer.Bytes())
 
 	return
 }
@@ -43,7 +43,8 @@ func MakeSignedToken(vault baovault.BaoVault, recipient *stubs.EmailRecipient) (
 // Also checks for the validity of the embedded signature, in which case, returns an error
 func UnmarshallSignedToken(vault baovault.BaoVault, tokenString string) (tokenStruct stubs.SignupEmailToken, verificationOk bool, err error) {
 	var tokenBytes []byte
-	tokenBytes, err = base64.URLEncoding.DecodeString(tokenString)
+
+	tokenBytes, err = base64.StdEncoding.DecodeString(tokenString)
 	if err != nil {
 		return
 	}

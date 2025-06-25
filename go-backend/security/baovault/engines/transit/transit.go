@@ -42,8 +42,9 @@ func (engine Engine) Sign(keyPath keyPath, message []byte) (signature string, er
 	var secret *vaultApi.Secret
 
 	secret, err = engine.vaultLogicalApi.Write(fmt.Sprintf("/transit/hmac/%s", keyPath), map[string]any{
-		"input": base64.URLEncoding.EncodeToString(message),
+		"input": base64.StdEncoding.EncodeToString(message),
 	})
+
 	if err != nil {
 		return
 	}
@@ -56,7 +57,7 @@ func (engine Engine) Sign(keyPath keyPath, message []byte) (signature string, er
 func (engine Engine) Verify(keyPath keyPath, message []byte, signature string) (verificationOk bool, err error) {
 	var secret *vaultApi.Secret
 	secret, err = engine.vaultLogicalApi.Write(fmt.Sprintf("/transit/verify/%s", keyPath), map[string]any{
-		"input": base64.URLEncoding.EncodeToString(message),
+		"input": base64.StdEncoding.EncodeToString(message),
 		"hmac":  signature,
 	})
 	if err != nil {
