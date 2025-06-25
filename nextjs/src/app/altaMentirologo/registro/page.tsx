@@ -61,7 +61,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
         emailRecipient = decodeTokenResponse
     } catch (e: unknown) {
         console.dir(e)
-        return redirect("/500", RedirectType.push)
+        redirect("/500", RedirectType.push)
     }
 
     return <div className="mt-5 mx-5 flex flex-col justify-start items-start gap-2">

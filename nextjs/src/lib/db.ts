@@ -224,5 +224,6 @@ export async function isMentirologoNameRegistered(mentirologoName: string): Prom
     const x = await submitQuery(`
         SELECT id FROM Mentirologos WHERE mentirologo_name = $1
     `, [mentirologoName])
+    console.log(`isMentirologoNameRegistered: ${!(!x || x.length == 0) }`)
     return !(!x || x.length == 0)
 }

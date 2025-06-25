@@ -1,6 +1,7 @@
 "use server"
 
-import { z } from "zod/v4"
+import * as z from "zod/v4"
+
 import { insertMentirologo } from "../db"
 import { getSignupServiceClient } from "../signup/signup"
 import { log } from "../system"
@@ -91,7 +92,7 @@ function checkPregunta(respuestaEsperada: RespuestaT, respuestaMentirologo: stri
     }
 }
 
-export type CheckExamResponseType = DiscriminableUnion<{
+type CheckExamResponseType = DiscriminableUnion<{
     examValidityResponse: {
         examOK: boolean
     }

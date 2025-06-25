@@ -1,13 +1,14 @@
 import { checkExam } from "@/lib/examen/checker";
 import { PREGUNTAS } from "@/lib/examen/preguntas";
-import { AltaMentirologoRequestSchema, RespuestaT } from "@/lib/examen/types";
+import { AltaMentirologoRequestSchema, NombreMentirologoSchema, RespuestaT } from "@/lib/examen/types";
 import DepresseableButton from "@/lib/ui/DepresseableButton";
 import { InputField } from "@/lib/ui/Forms";
-import { useValidatedForm } from "@/lib/ui/validatedActionForm";
+import { FormEntries, makeInputValidationCallback, useValidatedForm } from "@/lib/ui/validatedActionForm";
 import Form from "next/form";
+import { redirect, RedirectType } from "next/navigation";
 import React, { useActionState, useEffect, useRef, useState } from "react";
 
-function MultiTextField({ multiTextInputName, originalRequest }: { multiTextInputName: string, originalRequest: FormData | undefined }) {
+function MultiTextField({ multiTextInputName, originalRequest }: { multiTextInputName: string, originalRequest: FormEntries | undefined }) {
     const [ inputFields, setInputFields ] = useState<any[]>([])
     const lastInputIdx = useRef(0)
 
@@ -51,27 +52,17 @@ function MultiTextField({ multiTextInputName, originalRequest }: { multiTextInpu
              { inputFields.map((x) => { return(
                 <InputField 
                     name={x.name} type="text" key={x.idx} onInput = {x.onInput} placeholder = "( . . . )" required = {x.required}
-                    defaultValue = { getDefaultValueBackFromOriginalRequest(originalRequest, x.name) }
+                    defaultValue = { originalRequest ? originalRequest[x.name].toString() : undefined }
                 />
              ) }) }
         </div>
     )
 }
 
-function getDefaultValueBackFromOriginalRequest(originalRequest: FormData | undefined, inputName: string): string {
-    if (originalRequest) {
-        const x = originalRequest.get(inputName)
-        if (x) {
-            return x.toString()
-        }
-    }
-    return ""
-}
-
 // Depending on the expected answer, render the input a way or another
-function renderPreguntaInput(pregunta_idx: number, respuesta: RespuestaT, originalRequest: FormData | undefined) {
+function renderPreguntaInput(pregunta_idx: number, respuesta: RespuestaT, originalRequest: FormEntries | undefined) {
     const inputName = `respuesta_${pregunta_idx}`
-    const defaultValue = getDefaultValueBackFromOriginalRequest(originalRequest, inputName)
+    const defaultValue = originalRequest ? originalRequest[inputName].toString() : undefined
 
     if (respuesta.tipo == "texto") {
         return <InputField name={ inputName } type="text" defaultValue = { defaultValue } />
@@ -83,16 +74,18 @@ function renderPreguntaInput(pregunta_idx: number, respuesta: RespuestaT, origin
 }
 
 export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExamenFinish: (nombreMentirologo: string, emailMentirologo: string) => void }) {
-    const { formAction, formValidationErrors, setFormValidationErrors } = useValidatedForm(checkExam, AltaMentirologoRequestSchema)
+    const { formAction, formValidationErrors, setFormValidationErrors, formResponse } = useValidatedForm(checkExam, AltaMentirologoRequestSchema)
+
+    const mentirologoNameValidationCallback = makeInputValidationCallback(setFormValidationErrors, NombreMentirologoSchema)
 
     useEffect(() => {
-        if (checkExamFormState !== undefined && checkExamFormState!.checkOk === true) {
+        if (formResponse) {
             onSuccessfulExamenFinish(
-                originalRequest!.get("nombreMentirologo")!.toString(), 
-                originalRequest!.get("emailMentirologo")!.toString()
+                formResponse.originalRequest["nombreMentirologo"].toString(), 
+                formResponse.originalRequest["emailMentirologo"].toString()
             )
         }
-    }, [checkExamFormState])
+    }, [formResponse])
 
     const testFailDiv = <div className="flex flex-col items-center justify-start gap-2 w-full">
         <section className="flex flex-col items-center justify-start gap-2 w-3/4 mt-5 border-2 p-1">
@@ -103,15 +96,15 @@ export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExame
         </section>
     </div>
 
-
     const examForm = <Form 
             action={ formAction } className="flex flex-col justify-start items-start gap-8">
             <div className="flex flex-col w-60 gap-5">
                 <div>
                     <p className="text-xl"><b>Nombre del solicitante:</b></p>
                     <InputField 
-                        name="nombreMentirologo" type="text" 
-                    defaultValue={getDefaultValueBackFromOriginalRequest(originalRequest, "nombreMentirologo") } 
+                        name="nombreMentirologo" type="text" validationErrorMsgs={formValidationErrors.nombreMentirologo}
+                        onInput = { mentirologoNameValidationCallback }
+                        defaultValue={ formResponse?.originalRequest["nombreMentirologo"] }
                     />
                     <p className="text-xs text-gray-600">
                         Este será su seudónimo público
@@ -120,15 +113,15 @@ export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExame
                 <div>
                     <p className="text-xl"><b>Correo electrónico:</b></p>
                     <InputField 
-                        name="emailMentirologo" type="email"
-                        defaultValue={getDefaultValueBackFromOriginalRequest(originalRequest, "emailMentirologo") } 
+                        name="correoMentirologo" type="email" validationErrorMsgs={formValidationErrors.correoMentirologo}
+                        defaultValue={ formResponse?.originalRequest["emailMentirologo"] } 
                     />
                 </div>
             </div>
             { PREGUNTAS.map((x, idx) => {return(
                 <div key={idx} className="flex flex-col gap-2">
                     <p> <b>{idx + 1}</b>º  { x.enunciado }: </p>
-                    { renderPreguntaInput(idx, x.respuesta, originalRequest) }
+                    { renderPreguntaInput(idx, x.respuesta, formResponse?.originalRequest!) }
                 </div>
             )}) }
             <div className="flex flex-col w-full items-center justify-start">
@@ -137,11 +130,15 @@ export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExame
                 </DepresseableButton>
             </div>
         </Form>
-    
+
+    if (formResponse?.data.type === "unexpectedErrorResponse") {
+        redirect("/500", RedirectType.push)
+    }
+
     return(
         <div className="flex flex-col w-6/7 gap-5">
             { examForm }
-            { checkExamFormState?.checkOk === false && testFailDiv }
+            { formResponse?.data.type === "examValidityResponse" && !formResponse.data.examOK && testFailDiv }
         </div>
     )
 }
