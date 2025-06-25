@@ -4,7 +4,7 @@ export const PREGUNTAS: Examen = [
     {
         enunciado: "¿Cuál es la forma política del Estado español? (en un sintagma nominal)",
         respuesta: {
-            tipo: "texto",
+            type: "texto",
             textosValidosEsperados: [
                 "Monarquía parlamentaria",
                 "Una Monarquía parlamentaria",
@@ -16,7 +16,7 @@ export const PREGUNTAS: Examen = [
     {
         enunciado: "¿En qué año España pasó a formar parte de la Unión Europea?",
         respuesta: {
-            tipo: "numérico",
+            type: "numérico",
             numeroEsperado: 1985,
             variacionAceptadaAbsoluta: 2
         }
@@ -24,7 +24,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿En qué año España pasó a formar parte de la OTAN?",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 1982,
     //         variacionAceptadaAbsoluta: 2
     //     }
@@ -32,7 +32,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿Desde qué año la ciudad de Melilla forma parte del Territorio Español? (aproximadamente)",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 1497,
     //         variacionAceptadaAbsoluta: 90
     //     }
@@ -40,7 +40,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿En qué comunidades autónomas se habla Euskera?",
     //     respuesta: {
-    //         tipo: "listaTexto",
+    //         type: "listaTexto",
     //         listaTextosValidosEsperados: [
     //             [
     //                 "Euskadi",
@@ -64,7 +64,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿Cuántas repúblicas ha tenido España?",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 2,
     //         variacionAceptadaAbsoluta: 0
     //     }
@@ -72,7 +72,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿Cuáles han sido los presidentes del gobierno desde 1978 en España? (escribir sólo el primer apellido, sin el nombre)",
     //     respuesta: {
-    //         tipo: "listaTexto",
+    //         type: "listaTexto",
     //         listaTextosValidosEsperados: [
     //             [
     //                 "Suárez",
@@ -116,7 +116,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿Hasta qué año fue la isla de Cuba española?",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 1898,
     //         variacionAceptadaAbsoluta: 4
     //     }
@@ -124,7 +124,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿En qué año se firmó la primera constitución española?",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 1812,
     //         variacionAceptadaAbsoluta: 10
     //     }
@@ -132,7 +132,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿En qué año descubrió América Cristóbal Colón?",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 1492,
     //         variacionAceptadaAbsoluta: 10
     //     }
@@ -140,7 +140,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿En qué año se expulsaron a los judíos de España? (aproximadamente)",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 1492,
     //         variacionAceptadaAbsoluta: 50
     //     }
@@ -148,7 +148,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿Durante cuántos años ha estado bajo dominio musulmán la ciudad de Granada? (aproximadamente)",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 781,
     //         variacionAceptadaAbsoluta: 120
     //     }
@@ -156,7 +156,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿En qué siglo escribió Miguel de Cervantes El Quijote? (escribir en número romanos)",
     //     respuesta: {
-    //         tipo: "texto",
+    //         type: "texto",
     //         textosValidosEsperados: [
     //             "XVII", "17", "siglo XVII"
     //         ]
@@ -165,7 +165,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿Cuál es la población de España? (En 2024, aproximadamente)",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 48797875,
     //         variacionAceptadaAbsoluta: 5000000
     //     }
@@ -173,7 +173,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿Qué porcentaje (en tanto por cien) de la población española es extranjera? (En 2024, oficialmente, aproximadamente)",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 13.4,
     //         variacionAceptadaAbsoluta: 4.2
     //     }
@@ -181,7 +181,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿Qué porcentaje (en tanto por cien) de las mujeres españolas fueron víctimas de asesinatos homicidas? (En 2018, oficialmente, aproximadamente)",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 0.0002,
     //         variacionAceptadaAbsoluta: 0.01
     //     }
@@ -189,7 +189,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "¿Cuál es el salario mensual mediano neto, en 12 pagas, después de impuestos y cotizaciones sociales? (En 2024, aproximadamente)",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 0.0002,
     //         variacionAceptadaAbsoluta: 0.01
     //     }
@@ -197,7 +197,7 @@ export const PREGUNTAS: Examen = [
     // {
     //     enunciado: "Cuál es el márgen de beneficio neto medio (descontando costes operativos, salarios, impuestos y amortizaciones) de las empresas españolas? Expresar en porcentaje (tanto por cien). Se admite amplio grado de variabilidad, sólo se pide una figura orientativa",
     //     respuesta: {
-    //         tipo: "numérico",
+    //         type: "numérico",
     //         numeroEsperado: 9,
     //         variacionAceptadaAbsoluta: 6
     //     }

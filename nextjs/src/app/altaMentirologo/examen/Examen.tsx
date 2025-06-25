@@ -1,5 +1,5 @@
 import { checkExam } from "@/lib/examen/checker";
-import { PREGUNTAS } from "@/lib/examen/examen";
+import { PREGUNTAS } from "@/lib/examen/preguntas";
 import { RespuestaT } from "@/lib/examen/types";
 import DepresseableButton from "@/lib/ui/DepresseableButton";
 import { InputField } from "@/lib/ui/Forms";

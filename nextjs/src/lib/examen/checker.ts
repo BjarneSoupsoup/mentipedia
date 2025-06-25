@@ -1,9 +1,10 @@
 "use server"
 
+import { z } from "zod"
 import { getMentirologoId, insertMentirologo } from "../db"
 import { getSignupServiceClient } from "../signup/signup"
 import { log } from "../system"
-import { PREGUNTAS } from "./examen"
+import { PREGUNTAS } from "./preguntas"
 import { RespuestaListaTextos, RespuestaNumerico, RespuestaT, RespuestaTexto } from "./types"
 import { EmailRecipient } from "@/lib/grpc/stubs/signup_pb"
 
@@ -94,7 +95,7 @@ export interface CheckExamResponseType {
     originalRequest?: FormData
 }
 
-export async function checkExam(_, formData: FormData): Promise<CheckExamResponseType | null> {
+export async function checkExam(request: z.infer<AltaMentirologoRequestSchema>): Promise<CheckExamResponseType | null> {
     const formDataNonSensitive = formData.entries().filter((x => !new Set(["nombreMentirologo", "emailMentirologo"]).has(x[0]))).toArray()
     const examSubmissionDateTimestamp = new Date()
 

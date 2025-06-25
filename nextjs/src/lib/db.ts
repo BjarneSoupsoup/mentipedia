@@ -213,12 +213,16 @@ export async function insertMentirologo(examSubmissionTimestamp: Date, mentirolo
     return x[0].id
 }
 
-export async function getMentirologoId(emailRecipient: EmailRecipient): Promise<number | null> {
+export async function isEmailRegistered(email: string): Promise<boolean> {
     const x = await submitQuery(`
-        SELECT id from Mentirologos WHERE email = $1 AND mentirologo_name = $2
-    `, [emailRecipient.getMentirologoEmail(), emailRecipient.getMentirologoEmail()])
-    if (!x || x.length != 1) {
-        return null
-    }
-    return x[0].id
+        SELECT id FROM Mentirologos WHERE email = $1
+    `, [email])
+    return !(!x || x.length == 0)
+}
+
+export async function isMentirologoNameRegistered(mentirologoName: string): Promise<boolean> {
+    const x = await submitQuery(`
+        SELECT id FROM Mentirologos WHERE mentirologo_name = $1
+    `, [mentirologoName])
+    return !(!x || x.length == 0)
 }
