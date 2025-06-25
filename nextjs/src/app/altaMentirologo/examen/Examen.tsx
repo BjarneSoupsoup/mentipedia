@@ -1,8 +1,9 @@
 import { checkExam } from "@/lib/examen/checker";
 import { PREGUNTAS } from "@/lib/examen/preguntas";
-import { RespuestaT } from "@/lib/examen/types";
+import { AltaMentirologoRequestSchema, RespuestaT } from "@/lib/examen/types";
 import DepresseableButton from "@/lib/ui/DepresseableButton";
 import { InputField } from "@/lib/ui/Forms";
+import { useValidatedForm } from "@/lib/ui/validatedActionForm";
 import Form from "next/form";
 import React, { useActionState, useEffect, useRef, useState } from "react";
 
@@ -82,8 +83,7 @@ function renderPreguntaInput(pregunta_idx: number, respuesta: RespuestaT, origin
 }
 
 export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExamenFinish: (nombreMentirologo: string, emailMentirologo: string) => void }) {
-    const [ checkExamFormState, checkExamFormAction ] = useActionState(checkExam, undefined)
-    const originalRequest = checkExamFormState === undefined ? undefined : checkExamFormState!.originalRequest! as FormData
+    const { formAction, formValidationErrors, setFormValidationErrors } = useValidatedForm(checkExam, AltaMentirologoRequestSchema)
 
     useEffect(() => {
         if (checkExamFormState !== undefined && checkExamFormState!.checkOk === true) {
@@ -105,7 +105,7 @@ export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExame
 
 
     const examForm = <Form 
-            action={ checkExamFormAction } className="flex flex-col justify-start items-start gap-8">
+            action={ formAction } className="flex flex-col justify-start items-start gap-8">
             <div className="flex flex-col w-60 gap-5">
                 <div>
                     <p className="text-xl"><b>Nombre del solicitante:</b></p>

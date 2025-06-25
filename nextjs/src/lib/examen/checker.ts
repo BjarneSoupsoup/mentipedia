@@ -1,13 +1,14 @@
 "use server"
 
-import { z } from "zod"
-import { getMentirologoId, insertMentirologo } from "../db"
+import { z } from "zod/v4"
+import { insertMentirologo } from "../db"
 import { getSignupServiceClient } from "../signup/signup"
 import { log } from "../system"
 import { PREGUNTAS } from "./preguntas"
 import { RespuestaListaTextos, RespuestaNumerico, RespuestaT, RespuestaTexto } from "./types"
 import { EmailRecipient } from "@/lib/grpc/stubs/signup_pb"
-
+import { AltaMentirologoRequestSchema } from "@/lib/examen/types"
+import { cloneDeep } from "lodash"
 
 
 const MAX_ALLOWED_WRONG_ANSWERS = 1
@@ -90,34 +91,34 @@ function checkPregunta(respuestaEsperada: RespuestaT, respuestaMentirologo: stri
     }
 }
 
-export interface CheckExamResponseType {
-    checkOk: boolean,
-    originalRequest?: FormData
-}
+export type CheckExamResponseType = DiscriminableUnion<{
+    examValidityResponse: {
+        examOK: boolean
+    }
+    unexpectedErrorResponse: {
+        errorMsg: string
+    }
+}>
 
-export async function checkExam(request: z.infer<AltaMentirologoRequestSchema>): Promise<CheckExamResponseType | null> {
-    const formDataNonSensitive = formData.entries().filter((x => !new Set(["nombreMentirologo", "emailMentirologo"]).has(x[0]))).toArray()
+export async function checkExam(request: z.infer<typeof AltaMentirologoRequestSchema>): Promise<CheckExamResponseType> {
     const examSubmissionDateTimestamp = new Date()
 
+    const formDataNonSensitive = cloneDeep(request)
+    formDataNonSensitive.correoMentirologo = ""
+    formDataNonSensitive.correoMentirologo = ""
+    
     const emailRecipient = new EmailRecipient()
-    emailRecipient.setMentirologoEmail(formData.get("emailMentirologo")?.toString()!)
-    emailRecipient.setMentirologoName(formData.get("nombreMentirologo")?.toString()!)
-    
-    const preExistingMentirologoId = await getMentirologoId(emailRecipient)
-    if (preExistingMentirologoId !== null) {
-        log({ level: "WARN", msg: { formData: formDataNonSensitive, errCode: "PREEXISTING_MENTIROLOGO_EXAMEN" }, unit: "checkExamen" })
-        // TODO: this should actually return an error. Use validation, use zod
-        return null
-    }
-    
+    emailRecipient.setMentirologoEmail(request.correoMentirologo)
+    emailRecipient.setMentirologoName(request.nombreMentirologo)
+      
     log({ level: "INFO", msg: { formData: formDataNonSensitive }, unit: "checkExamen"})
     
-    let numOfWrongAnswers = 0
-    let passedExam = false
     try {
+        let numOfWrongAnswers = 0
+        let passedExam = false
         // For each expected answer, look for it in the user request and check the validity
         PREGUNTAS.forEach((preguntaExamen, i) => {
-            const respuestaMentirologo = [...formData.getAll(`respuesta_${i}`)] as string[]
+            const respuestaMentirologo = Object.keys(request).filter((x) => x.includes(`respuesta_${i}`)).map((x) => request[x]) as string[]
             if (!respuestaMentirologo || respuestaMentirologo.length == 0) {
                 throw new Error(`Missing respuesta to ${preguntaExamen.enunciado}`)
             }
@@ -128,29 +129,35 @@ export async function checkExam(request: z.infer<AltaMentirologoRequestSchema>):
             }
         })
         passedExam = numOfWrongAnswers <= MAX_ALLOWED_WRONG_ANSWERS
+
+        if (passedExam) {
+            log({ level: "INFO", msg: {"msg": "mentirologo successfully passed the test. Sending email."}, unit: "checkExamen" })
+    
+            getSignupServiceClient().sendSignupEmail(emailRecipient, function (err, _) {
+                if (err !== null) {
+                    log({ level: "ERROR", msg: { errCode: "MENTIROLOGO_SIGNUP_EMAIL_ERROR", error: err }, unit: "checkExamen" })
+                    throw new Error("MENTIROLOGO_SIGNUP_EMAIL_ERROR")
+                } else {
+                    log({ level: "INFO", msg: { "msg": "email sent successfully. Registering to DB.. " }, unit: "checkExamen" })
+                    const newMentirologoId = insertMentirologo(examSubmissionDateTimestamp, emailRecipient.getMentirologoName(), emailRecipient.getMentirologoEmail())
+                    if (!newMentirologoId) {
+                        log({ level: "ERROR", msg: { errCode: "MENTIROLOGO_REGISTER_DB_ERROR", error: err }, unit: "checkExamen" })
+                        throw new Error("MENTIROLOGO_REGISTER_DB_ERROR")
+                    } else {
+                        log({ level: "INFO", msg: { msg: "successfully added mentirologo to DB", mentirologoName: emailRecipient.getMentirologoName() }, unit: "checkExamen" })            
+                    }
+                }
+            })
+        }
+
+        return { type: "examValidityResponse", examOK: passedExam }
     } catch (e) {
         log({ level: "WARN", msg: { formData: formDataNonSensitive, errCode: "UNHANDLED_ERR_CHECK", errMsg: e }, unit: "checkExamen" }) 
-        passedExam = false
+        return {
+            type: "unexpectedErrorResponse",
+            errorMsg: (e as Error).message
+        }
     }
 
-    if (passedExam) {
-        log({ level: "INFO", msg: {"msg": "mentirologo successfully passed the test. Sending email."}, unit: "checkExamen" })
 
-        getSignupServiceClient().sendSignupEmail(emailRecipient, function (err, _) {
-            if (err !== null) {
-                log({ level: "ERROR", msg: { errCode: "MENTIROLOGO_SIGNUP_EMAIL_ERROR", error: err }, unit: "checkExamen" })
-            } else {
-                log({ level: "INFO", msg: { "msg": "email sent successfully. Registering to DB.. " }, unit: "checkExamen" })
-                const newMentirologoId = insertMentirologo(examSubmissionDateTimestamp, emailRecipient.getMentirologoName(), emailRecipient.getMentirologoEmail())
-                if (!newMentirologoId) {
-                    log({ level: "ERROR", msg: { errCode: "MENTIROLOGO_REGISTER_DB_ERROR", error: err }, unit: "checkExamen" })
-                } else {
-                    log({ level: "INFO", msg: { msg: "successfully added mentirologo to DB", mentirologoName: emailRecipient.getMentirologoName() }, unit: "checkExamen" })            
-                }
-            }
-        })
-
-    }
-
-    return { checkOk: passedExam, originalRequest: formData }
 }

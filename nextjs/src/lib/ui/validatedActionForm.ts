@@ -1,43 +1,49 @@
 import { Dispatch, SetStateAction, useActionState, useEffect, useState } from "react"
 import { debounce } from "throttle-debounce"
-import { z } from 'zod'
+import { z } from 'zod/v4'
 
 const FIELD_VALIDATION_THROTTLE_MS = 500
 
 type FieldErrorsValidationMessages<T extends z.ZodType> = z.inferFlattenedErrors<T>['fieldErrors']
 
-type ServerActionResponse<T extends z.ZodType, Y> = DiscriminableUnion<{
-    validationErrorResponse: {
-        originalRequest: { [key: string]: FormDataEntryValue },
-        errors: FieldErrorsValidationMessages<T>
-    },
-    repsonse: {
-        originalRequest: { [key: string]: FormDataEntryValue },
-        data: Y
+type OriginalRequestType = { 
+    originalRequest: {
+        [key: string]: FormDataEntryValue
     }
-}>
+}
+
+type ValidationErrorResponse<T extends z.ZodType> = OriginalRequestType & {
+    errors: FieldErrorsValidationMessages<T>
+}
+
+type ActionResponseType<Y> = OriginalRequestType & {
+    data: Y
+}
 
 export function useValidatedForm<T extends z.ZodType, Y>(serverAction: (request: z.infer<T>) => Promise<Y>, requestSchema: T) {
-    type R = ServerActionResponse<T, Y>
-    const reactServerAction = async (_: R | undefined, req: FormData): Promise<R | undefined> => {
+    const [formValidationErrors, setFormValidationErrors] = useState<FieldErrorsValidationMessages<T>>({})
+
+    type A = ActionResponseType<Y>
+    type VE = ValidationErrorResponse<T>
+
+    const [actionResponse, setActionResponse] = useState<A>()
+
+    const internalReactServerAction = async (_: A | VE | undefined, req: FormData): Promise<A | VE | undefined> => {
         const rawRequestData = Object.fromEntries(req.entries())
         const validationRes = requestSchema.safeParse(rawRequestData)
         if (!validationRes.success) {
             return {
                 originalRequest: rawRequestData,
-                type: "validationErrorResponse",
-                errors: validationRes.error.flatten().fieldErrors
+                errors: z.flattenError(validationRes.error).fieldErrors
             }
         }
         return {
-            type: "repsonse",
             originalRequest: rawRequestData,
             data: await serverAction(validationRes.data)
         }
     }
 
     const [formState, formAction] = useActionState(reactServerAction, undefined)
-    const [formValidationErrors, setFormValidationErrors] = useState<FieldErrorsValidationMessages<T>>({})
 
     useEffect(() => {
         if (formState?.type === "validationErrorResponse") {
@@ -58,7 +64,7 @@ export function makeInputValidationCallback<T extends z.ZodType>(validationState
             async () => {
                 const validationRes = schema.safeParse(x.target.value)
                 if (!validationRes.success) {
-                    validationStateSetter(validationRes.error.flatten().fieldErrors)
+                    validationStateSetter(z.flattenError(validationRes.error).fieldErrors)
                 } else {
                     validationStateSetter({})
                 }

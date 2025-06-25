@@ -6,18 +6,25 @@ export type Examen = PreguntaExamen[]
 
 export interface PreguntaExamen {
     enunciado: string,
-    respuesta: DiscriminableUnion<{
-        texto: {
-            textosValidosEsperados: string[]        
-        },
-        listaTexto: {
-            listaTextosValidosEsperados: string[][]        
-        },
-        numérico: {
-            numeroEsperado: number
-            variacionAceptadaAbsoluta: number                    
-        }
-    }>
+    respuesta: RespuestaTexto | RespuestaListaTextos | RespuestaNumerico
+}
+
+export type RespuestaT = RespuestaTexto | RespuestaListaTextos | RespuestaNumerico
+
+export interface RespuestaTexto {
+    tipo: "texto",
+    textosValidosEsperados: string[]
+}
+
+export interface RespuestaListaTextos {
+    tipo: "listaTexto"
+    listaTextosValidosEsperados: string[][]
+}
+
+export interface RespuestaNumerico {
+    tipo: "numérico"
+    numeroEsperado: number
+    variacionAceptadaAbsoluta: number
 }
 
 export const AltaMentirologoRequestSchema = z.looseObject({
