@@ -10,6 +10,7 @@ import { RespuestaListaTextos, RespuestaNumerico, RespuestaT, RespuestaTexto } f
 import { EmailRecipient } from "@/lib/grpc/stubs/signup_pb"
 import { AltaMentirologoRequestSchema } from "@/lib/examen/types"
 import { cloneDeep } from "lodash"
+import { makeValidatedServerAction } from "../validatedActions"
 
 
 const MAX_ALLOWED_WRONG_ANSWERS = 1
@@ -101,7 +102,9 @@ type CheckExamResponseType = DiscriminableUnion<{
     }
 }>
 
-export async function checkExam(request: z.infer<typeof AltaMentirologoRequestSchema>): Promise<CheckExamResponseType> {
+
+export const checkExamValidatedServerAction = makeValidatedServerAction(AltaMentirologoRequestSchema, checkExam)
+async function checkExam(request: z.infer<typeof AltaMentirologoRequestSchema>): Promise<CheckExamResponseType> {
     const examSubmissionDateTimestamp = new Date()
 
     const formDataNonSensitive = cloneDeep(request)
@@ -159,6 +162,4 @@ export async function checkExam(request: z.infer<typeof AltaMentirologoRequestSc
             errorMsg: (e as Error).message
         }
     }
-
-
 }

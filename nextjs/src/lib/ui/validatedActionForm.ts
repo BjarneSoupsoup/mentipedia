@@ -1,52 +1,15 @@
-import { Dispatch, SetStateAction, useActionState, useEffect, useState } from "react"
+import { useActionState, useEffect, useState } from "react"
 import { throttle } from "throttle-debounce"
 import * as z from "zod/v4"
-import { merge } from "lodash"
+import { FieldErrorsValidationMessages, ServerActionLogicResponse, ValidatedServerActionSignature } from "./formTypes"
+import { cloneDeep } from "lodash"
 
 const FIELD_VALIDATION_THROTTLE_MS = 500
 
-export type FieldErrorsValidationMessages<T extends z.ZodType> = z.core.$ZodFlattenedError<z.core.output<T>>['fieldErrors']
-
-export type FormEntries = { [key: string]: FormDataEntryValue }
-
-type ServerActionLogicResponse<Y> = {
-    originalRequest: FormEntries,
-    data: Y
-}
-
-export type ServerActionResponse<T extends z.ZodType, Y> = DiscriminableUnion<{
-    validationErrorResponse: {
-        originalRequest: FormEntries,
-        errors: FieldErrorsValidationMessages<T>
-    },
-    response: ServerActionLogicResponse<Y>
-}>
-
-export function useValidatedForm<T extends z.ZodType, Y>(serverAction: (request: z.infer<T>) => Promise<Y>, requestSchema: T) {
+export function useValidatedForm<T extends z.ZodObject, Y>(serverAction: ValidatedServerActionSignature<T, Y>, requestSchema: T) {
     const [formValidationErrors, setFormValidationErrors] = useState<FieldErrorsValidationMessages<T>>({})
     const [formResponse, setFormResponse] = useState<ServerActionLogicResponse<Y>>()
-    
-    type R = ServerActionResponse<T, Y>
-    const reactServerAction = async (_: R | undefined, req: FormData): Promise<R | undefined> => {
-        const rawRequestData = Object.fromEntries(req.entries())
-        console.dir(rawRequestData)
-        const validationRes = requestSchema.safeParse(rawRequestData)
-        if (!validationRes.success) {
-            console.dir(validationRes)
-            return {
-                originalRequest: rawRequestData,
-                type: "validationErrorResponse",
-                errors: z.flattenError(validationRes.error).fieldErrors
-            }
-        }
-        return {
-            type: "response",
-            originalRequest: rawRequestData,
-            data: await serverAction(validationRes.data)
-        }
-    }
-
-    const [formState, formAction] = useActionState(reactServerAction, undefined)
+    const [formState, formAction] = useActionState(serverAction, undefined)
 
     useEffect(() => {
         if (formState) {
@@ -60,25 +23,35 @@ export function useValidatedForm<T extends z.ZodType, Y>(serverAction: (request:
     }, [formState])
 
 
-    return { formValidationErrors, setFormValidationErrors, formResponse, formAction }
-}
+    // Generate callbacks for real-time verification. Suited for onInput handlers for HTML <input> tags
 
+    type CallbackSignature = throttle<(x: React.ChangeEvent<HTMLInputElement>) => Promise<void>>
+    type ValidationCallBacksType = { [K in keyof z.infer<T>]: CallbackSignature }
 
+    let onTypeValidationCallbacksPartial: Partial<ValidationCallBacksType> = {}
+    Object.keys(requestSchema.shape).forEach((propertyName) => {
+        const keyName = propertyName as keyof z.infer<T>
 
-export function makeInputValidationCallback<
-    T extends z.ZodObject, Y extends z.ZodString
->(validationStateSetter: Dispatch<SetStateAction<FieldErrorsValidationMessages<T>>>, schema: Y) {
-    return throttle(
-        FIELD_VALIDATION_THROTTLE_MS,
-        async (x: React.ChangeEvent<HTMLInputElement>) => {
-            const validationRes = schema.safeParse(x.target.value)
-            if (!validationRes.success) {
-                const newErrors = z.flattenError(validationRes.error).fieldErrors
-                validationStateSetter((x) => merge(x, newErrors))
-            } else {
-                validationStateSetter({})
-            }
-        },
-        { debounceMode: false, noLeading: false, noTrailing: false }
-    )
+        onTypeValidationCallbacksPartial[keyName] = throttle(
+            FIELD_VALIDATION_THROTTLE_MS,
+            async (x: React.ChangeEvent<HTMLInputElement>) => {
+                const subValidator = requestSchema.shape[propertyName] as z.ZodObject
+                const validationRes = await subValidator.safeParseAsync(x.target.value)
+                if (!validationRes.success) {
+                    const newErrors = z.flattenError(validationRes.error).formErrors
+                    setFormValidationErrors((x) => {
+                        const newState = cloneDeep(x)
+                        newState[keyName] = newErrors
+                        return newState
+                    })
+                } else {
+                    setFormValidationErrors({})
+                }
+            },
+            { debounceMode: false, noLeading: false, noTrailing: false }
+        )
+    })
+    const onTypeValidationCallbacks = onTypeValidationCallbacksPartial as ValidationCallBacksType
+
+    return { formValidationErrors, formResponse, formAction, onTypeValidationCallbacks }
 }

@@ -9,7 +9,7 @@ interface InputFieldParams {
 }
 
 export function InputField({ name, type, required = true, validationErrorMsgs = [" "], ...rest }: InputFieldParams) {
-    return <div className="flex flex-col justify-start items-start">
+    return <div className="flex flex-col justify-start items-start gap-1">
         <ul className="flex flex-col justify-start items-start text-xs text-red-700">
             {validationErrorMsgs.map((x) => {
                 return <li key={randomBytes(16).toString()}>{ x }</li>

@@ -5,7 +5,6 @@ import { MentirosoDAO } from "./mentiroso"
 import { MentiraSummaryDAO } from "./mentiras"
 import { PageDAO } from "./ui/infiScroll"
 import { isDevMode } from "./system"
-import { EmailRecipient } from "./grpc/stubs/signup_pb"
 
 const MAX_MENTIRA_RESULTS_WEBSEARCH_PER_QUERY = 10
 const MAX_MENTIROSOS_LANDING_PAGE_PER_QUERY = 10
@@ -224,6 +223,5 @@ export async function isMentirologoNameRegistered(mentirologoName: string): Prom
     const x = await submitQuery(`
         SELECT id FROM Mentirologos WHERE mentirologo_name = $1
     `, [mentirologoName])
-    console.log(`isMentirologoNameRegistered: ${!(!x || x.length == 0) }`)
     return !(!x || x.length == 0)
 }

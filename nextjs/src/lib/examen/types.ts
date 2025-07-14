@@ -27,8 +27,8 @@ export interface RespuestaNumerico {
     variacionAceptadaAbsoluta: number
 }
 
-export const NombreMentirologoSchema = z.string().refine((x) => !isMentirologoNameRegistered(x), "Nombre ya registrado")
-export const CorreoMentirologoSchema = z.string().refine((x) => !isEmailRegistered(x), "Correo electrónico ya registrado")
+export const NombreMentirologoSchema = z.string().refine(async (x) => !(await isMentirologoNameRegistered(x)), "Nombre ya registrado")
+export const CorreoMentirologoSchema = z.string().refine(async (x) => !(await isEmailRegistered(x)), "Correo electrónico ya registrado")
 
 export const AltaMentirologoRequestSchema = z.looseObject({
     nombreMentirologo: NombreMentirologoSchema,

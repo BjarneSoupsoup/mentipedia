@@ -1,12 +1,13 @@
-import { checkExam } from "@/lib/examen/checker";
+import { checkExamValidatedServerAction } from "@/lib/examen/checker";
 import { PREGUNTAS } from "@/lib/examen/preguntas";
 import { AltaMentirologoRequestSchema, NombreMentirologoSchema, RespuestaT } from "@/lib/examen/types";
 import DepresseableButton from "@/lib/ui/DepresseableButton";
 import { InputField } from "@/lib/ui/Forms";
-import { FormEntries, makeInputValidationCallback, useValidatedForm } from "@/lib/ui/validatedActionForm";
+import { useValidatedForm } from "@/lib/ui/validatedActionForm";
+import { FormEntries } from "@/lib/ui/formTypes";
 import Form from "next/form";
 import { redirect, RedirectType } from "next/navigation";
-import React, { useActionState, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 function MultiTextField({ multiTextInputName, originalRequest }: { multiTextInputName: string, originalRequest: FormEntries | undefined }) {
     const [ inputFields, setInputFields ] = useState<any[]>([])
@@ -74,9 +75,7 @@ function renderPreguntaInput(pregunta_idx: number, respuesta: RespuestaT, origin
 }
 
 export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExamenFinish: (nombreMentirologo: string, emailMentirologo: string) => void }) {
-    const { formAction, formValidationErrors, setFormValidationErrors, formResponse } = useValidatedForm(checkExam, AltaMentirologoRequestSchema)
-
-    const mentirologoNameValidationCallback = makeInputValidationCallback(setFormValidationErrors, NombreMentirologoSchema)
+    const { formAction, formValidationErrors, onTypeValidationCallbacks, formResponse } = useValidatedForm(checkExamValidatedServerAction, AltaMentirologoRequestSchema)
 
     useEffect(() => {
         if (formResponse) {
@@ -103,7 +102,7 @@ export default function Examen({ onSuccessfulExamenFinish }: { onSuccessfulExame
                     <p className="text-xl"><b>Nombre del solicitante:</b></p>
                     <InputField 
                         name="nombreMentirologo" type="text" validationErrorMsgs={formValidationErrors.nombreMentirologo}
-                        onInput = { mentirologoNameValidationCallback }
+                        onInput = { onTypeValidationCallbacks.nombreMentirologo }
                         defaultValue={ formResponse?.originalRequest["nombreMentirologo"] }
                     />
                     <p className="text-xs text-gray-600">

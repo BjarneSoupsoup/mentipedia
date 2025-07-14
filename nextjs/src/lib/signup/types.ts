@@ -9,6 +9,6 @@ export const PasswordSchema = z.string()
 
 export const PasswordCreationRequestSchema = z.object({
     username: z.string(),
-    email: z.string().email("Formato del correo electrónico incorrecto"),
+    email: z.email("Formato del correo electrónico incorrecto"),
     password: PasswordSchema
 })
